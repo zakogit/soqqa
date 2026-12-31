@@ -3,7 +3,9 @@
 const SITE=window.SOQQA_SITE||location.href.split(/[?#]/)[0],BOT=window.SOQQA_BOT||'',API=(window.SOQQA_API||'').replace(/\/+$/,'');
 const TW=window.Telegram?.WebApp?.initData?window.Telegram.WebApp:null; /* Telegram ichida ochilgan bo‘lsa */
 const $=i=>document.getElementById(i),store={get(k,d){try{return JSON.parse(localStorage.getItem('soqqa.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('soqqa.'+k,JSON.stringify(v))}catch{}}};
-let L=store.get('lang',{ru:'ru',en:'en'}[TW?.initDataUnsafe?.user?.language_code]||'uz');
+/* til: o‘zi tanlagani, bo‘lmasa havoladagi til, bo‘lmasa o‘zbekcha. Botda til tugmasi bosilsa, ?til= bir marta qo‘llanadi */
+{const q=/[?&]til=(uz|ru|en)\b/.exec(location.search)?.[1];if(q&&q!==store.get('til','')){store.set('til',q);store.set('lang',q)}}
+let L=store.get('lang','')||/(?:^|_)(ru|en)$/.exec(TW?.initDataUnsafe?.start_param||'')?.[1]||'uz';
 const t=(k,v)=>{let s=L==='uz'?k:TR[k]?.[L==='ru'?0:1]??k;for(const q in v)s=s.replaceAll('{'+q+'}',v[q]);return s};
 /* Mahalla yo‘li: ism, maydon, o‘yin, bot darajasi, yuz [fon, teri, soch, bosh kiyim, kiyim, belgi] */
 const STG=[

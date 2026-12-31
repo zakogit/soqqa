@@ -43,8 +43,10 @@ export async function user(env, initData, now = Date.now()) {
   if (now / 1000 - Number(p.get('auth_date')) > 86400) return null;
   try { const u = JSON.parse(p.get('user')); return Number.isSafeInteger(u.id) ? u : null; } catch { return null; }
 }
-const gif = (env, mode, l) => ({ mpeg4_url: `${env.SITE}ad/${mode}-${l}.mp4`, thumbnail_url: `${env.SITE}ad/${mode}-${l}.jpg`, thumbnail_mime_type: 'image/jpeg', mpeg4_width: 720, mpeg4_height: 720, mpeg4_duration: 6 });
-const button = (env, l, key) => ({ inline_keyboard: [[{ text: '▶️ ' + T[l].play, url: !key ? env.APP : key.length <= 512 ? `${env.APP}?startapp=${key}` : `${env.SITE}#${key}` }]] });
+const gif = (env, mode, l) => ({ mpeg4_url: `${env.SITE}ad/${mode}-${l}.mp4`, /* iPhone bu yerda video kutadi, rasm bo‘lsa bo‘sh ko‘rinadi */ thumbnail_url: `${env.SITE}ad/t-${mode}-${l}.mp4`, thumbnail_mime_type: 'video/mp4', mpeg4_width: 720, mpeg4_height: 720, mpeg4_duration: 6 });
+/* o‘zbekchadan boshqa tilda yuborilsa, o‘yin ham o‘sha tilda ochiladi (qabul qilgan odam tilni o‘zi tanlamagan bo‘lsa) */
+const link = (env, l, key) => { const k = [key, l === 'uz' ? '' : l].filter(Boolean).join('_'); return !k ? env.APP : k.length <= 512 ? `${env.APP}?startapp=${k}` : `${env.SITE}#${key}`; };
+const button = (env, l, key) => ({ inline_keyboard: [[{ text: '▶️ ' + T[l].play, url: link(env, l, key) }]] });
 const post = (env, l, mode, key, caption, id, title) => ({ type: 'mpeg4_gif', id, title, ...gif(env, mode, l), caption, reply_markup: button(env, l, key) });
 
 async function invite(req, env) {
@@ -60,16 +62,28 @@ async function invite(req, env) {
 }
 async function update(u, env) {
   if (u.inline_query) {
-    const l = lang(u.inline_query.from.language_code);
-    return tg(env, 'answerInlineQuery', { inline_query_id: u.inline_query.id, cache_time: 300, is_personal: true, results: ['d', 'c', 'o'].map(m => post(env, l, m, '', T[l].ad, m, T[l][m])) });
+    /* hamma til ketma-ket: avval o‘zbekcha. "ru" yoki "en" deb yozilsa, faqat o‘sha til */
+    const q = (u.inline_query.query || '').trim().toLowerCase().slice(0, 2), ls = T[q] ? [q] : Object.keys(T);
+    return tg(env, 'answerInlineQuery', { inline_query_id: u.inline_query.id, cache_time: 60, results: ls.flatMap(l => ['d', 'c', 'o'].map(m => post(env, l, m, '', T[l].ad, `${m}-${l}`, T[l][m]))) });
   }
-  const m = u.message; if (!m || m.chat.type !== 'private' || !/^\/(start|play)\b/.test(m.text || '')) return;
-  const l = lang(m.from.language_code), t = T[l], g = gif(env, 'd', l), arg = m.text.split(' ')[1] || '';
-  const open = KEY.test(arg) ? { text: '▶️ ' + t.play, url: `${env.APP}?startapp=${arg}` } : { text: '▶️ ' + t.play, web_app: { url: env.SITE } };
-  const msg = { chat_id: m.chat.id, animation: g.mpeg4_url, width: 720, height: 720, duration: 6, caption: t.start };
-  const r = await tg(env, 'sendAnimation', { ...msg, reply_markup: { inline_keyboard: [[open], [{ text: t.ask, switch_inline_query: '' }]] } });
-  if (!r.ok) await tg(env, 'sendAnimation', { ...msg, reply_markup: { inline_keyboard: [[open]] } });
+  if (u.callback_query) {
+    const c = u.callback_query, l = /^til:(\w\w)$/.exec(c.data || '')?.[1];
+    await tg(env, 'answerCallbackQuery', { callback_query_id: c.id });
+    if (T[l] && c.message) await tg(env, 'editMessageMedia', { chat_id: c.message.chat.id, message_id: c.message.message_id, media: { type: 'animation', media: gif(env, 'd', l).mpeg4_url, width: 720, height: 720, duration: 6, caption: T[l].start }, reply_markup: menu(env, l, `${env.SITE}?til=${l}`) });
+    return;
+  }
+  const m = u.message; if (!m || m.chat.type !== 'private' || !/^\/(start|play|til)\b/.test(m.text || '')) return;
+  const l = 'uz', arg = (m.text.split(' ')[1] || '').replace(/_(ru|en)$/, ''), open = KEY.test(arg) ? null : env.SITE;
+  const msg = { chat_id: m.chat.id, animation: gif(env, 'd', l).mpeg4_url, width: 720, height: 720, duration: 6, caption: T[l].start };
+  const r = await tg(env, 'sendAnimation', { ...msg, reply_markup: menu(env, l, open, arg) });
+  if (!r.ok) await tg(env, 'sendAnimation', { ...msg, reply_markup: { inline_keyboard: menu(env, l, open, arg).inline_keyboard.filter(x => !('switch_inline_query' in x[0])) } });
 }
+const LN = { uz: 'O‘zbekcha', ru: 'Русский', en: 'English' };
+const menu = (env, l, url, key) => ({ inline_keyboard: [
+  [url ? { text: '▶️ ' + T[l].play, web_app: { url } } : { text: '▶️ ' + T[l].play, url: link(env, l, key) }],
+  [{ text: T[l].ask, switch_inline_query: l === 'uz' ? '' : l }],
+  Object.keys(LN).map(x => ({ text: (x === l ? '✓ ' : '') + LN[x], callback_data: 'til:' + x })),
+] });
 async function setup(origin, env) {
   if (!env.BOT_TOKEN) {
     if (Object.keys(env).some(k => TOKEN.test(k.trim()))) return ['Token nom maydoniga yozilgan', 'O‘sha qatorni o‘chiring. Qaytadan qo‘shib, nomiga BOT_TOKEN, qiymatiga tokenni yozing.'];
@@ -77,9 +91,9 @@ async function setup(origin, env) {
     return ['Token hali yetib kelmadi', 'U Settings sahifasidagi eng yuqori Variables and Secrets bo‘limida turishi kerak. Pastdagi Build bo‘limiga yozilsa, bot uni ko‘rmaydi. Qo‘shgandan keyin Deploy bosilsin va shu sahifa yangilansin.'];
   }
   const me = await tg(env, 'getMe'); if (!me.ok) return ['Token noto‘g‘ri', 'BotFather bergan tokenni qayta nusxalab, BOT_TOKEN qiymatini almashtiring.'];
-  const w = await tg(env, 'setWebhook', { url: origin + '/tg', secret_token: await hookKey(env), allowed_updates: ['message', 'inline_query'] });
+  const w = await tg(env, 'setWebhook', { url: origin + '/tg', secret_token: await hookKey(env), allowed_updates: ['message', 'inline_query', 'callback_query'] });
   if (!w.ok) return ['Botni ulab bo‘lmadi', String(w.description || '')];
-  await tg(env, 'setMyCommands', { commands: [{ command: 'start', description: 'O‘ynash' }] });
+  await tg(env, 'setMyCommands', { commands: [{ command: 'start', description: 'O‘ynash' }, { command: 'til', description: 'Til / Язык / Language' }] });
   await tg(env, 'setChatMenuButton', { menu_button: { type: 'web_app', text: 'O‘ynash', web_app: { url: env.SITE } } });
   const n = me.result.username, own = env.APP.split('/')[3];
   if (n !== own) return ['Bu boshqa bot', `Token @${n} botiniki, o‘yin esa @${own} ga ulangan.`];
