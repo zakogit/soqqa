@@ -171,7 +171,7 @@ async function update(u, env) {
   const r = await tg(env, 'sendAnimation', { ...msg, reply_markup: menu(env, l, open, arg) });
   if (!r.ok) await tg(env, 'sendAnimation', { ...msg, reply_markup: { inline_keyboard: menu(env, l, open, arg).inline_keyboard.filter(x => !('switch_inline_query' in x[0])) } });
 }
-const LN = { uz: 'O‘zbekcha', ru: 'Русский', en: 'English' };
+const LN = { uz: 'O‘zbek', ru: 'Русский', en: 'English' }; /* qisqa: telefonda uchtasi bir qatorga sig‘sin */
 const menu = (env, l, url, key) => ({ inline_keyboard: [
   [url ? { text: '▶️ ' + T[l].play, web_app: { url } } : { text: '▶️ ' + T[l].play, url: link(env, l, key) }],
   [{ text: T[l].ask, switch_inline_query: l === 'uz' ? '' : l }],
