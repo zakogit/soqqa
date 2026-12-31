@@ -12,7 +12,7 @@ Bu papka tayyor sayt. Server kerak emas, HTTPS bilan ishlaydigan oddiy fayl host
 
 1. Telegramda @BotFather ni oching va `/newbot` bilan bot yarating.
 2. `/newapp` yuboring va botni tanlang. Nom, qisqa tavsif, rasm (`telegram-640x360.png`) va sayt manzilini bering. Oxirida qisqa nom so‘raydi, masalan `play`.
-3. `config.js` faylida `SOQQA_BOT` ga bot va qisqa nomni yozing: `'botingiz_bot/play'`. Shundan keyin o‘yindagi hamma chaqiriq va navbat havolasi bot ichida ochiladi.
+3. `config.js` faylida `SOQQA_BOT` ga bot va qisqa nomni yozing: `'botingiz_bot/play'`. Shundan keyin o‘yindagi hamma chaqiriq havolasi bot ichida ochiladi.
 4. `/setmenubutton` bilan bot chatidagi tugmaga shu sayt manzilini bering.
 
 5. Chaqiriq GIF va tugmali post bo‘lib borishi uchun `bot/README.md` dagi qadamlarni bajaring va berilgan manzilni `config.js` dagi `SOQQA_API` ga yozing. Bu bo‘sh tursa, chaqiriq oddiy havola bo‘lib ketadi.

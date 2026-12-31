@@ -16,5 +16,9 @@ Maxsus soqqalar Telegram Stars’ga sotiladi. Narx va nomlar `worker.js` boshida
 
 - Do‘kon `wrangler.jsonc` dagi `SUPPORT` (yordam uchun Telegram manzili) yozilganda ochiladi.
 - Kim nimani olgani Cloudflare’dagi `Purse` xotirasida turadi. `migrations` qatorini o‘chirmang.
-- Odam 7 kun ichida `/paysupport` orqali o‘zi qaytara oladi (`DAYS`).
+- Odam 2 soat ichida `/paysupport` orqali o‘zi qaytara oladi (`HOURS`), har bir narsani bir marta.
 - Yig‘ilgan yulduzlar Telegram’da, bot balansida ko‘rinadi.
+
+## Do‘st bilan jonli o‘yin
+
+`room.js` ikki kishini bitta xonaga ulaydi. Havola `?startapp=rd-abc123` ko‘rinishida: harf o‘yin turi (d doira, c chuqurcha, o oshiq), keyin 6 belgili xona kodi. Ikkalasi kirishi bilan o‘yin boshlanadi. Otish uchun 40 soniya (`TURN`), ikki marta ulgurmagan yutqazadi. Biri kirib, ikkinchisi ilovani yopgan bo‘lsa, bot uni chaqiradi.

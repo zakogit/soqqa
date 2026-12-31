@@ -1,8 +1,8 @@
 'use strict';
 /* Soqqa fizikasi. Faqat + - * / va sqrt ishlatiladi, shuning uchun bir xil otish har qurilmada
    bir xil natija beradi. Havola orqali o‘yin shunga tayanadi: fizika o‘zgarsa, ENG ni oshiring. */
-const ENG=2,W=1000,H=1120,CX=500,CY=455,R=350,LINE=500,HR=47,RT=27,RO=24,RS=31,DT=1/120,VMIN=200,VMAX=1650,ZN=62,LN=165,LX=400;
-const VM={d:1400,c:1650,o:1500},GOAL={d:5,c:10,o:5},VAL=[1,2,3],HO=[[655,725],[335,500],[655,250]];
+const ENG=3,W=1000,H=1120,CX=500,CY=455,R=350,LINE=500,HR=47,RT=27,RO=24,RS=31,DT=1/120,VMIN=200,VMAX=1650,ZN=62,LN=165,LX=400;
+const VM={d:1400,c:1650,o:1500},RULE={rounds:3,shots:3},VAL=[1,2,3],HO=[[655,725],[335,500],[655,250]];
 /* h hovli, m maktab, b bozor, t tom. mu ishqalanish, gx/gy qiyalik, ob to‘siqlar [x,y,r] */
 const MAPS={
   h:{mu:1100,gx:0,gy:0,ob:{d:[],c:[],o:[]}},
@@ -13,7 +13,7 @@ const MAPS={
 MAPS.m.at={d:15};MAPS.b.at={d:20,o:12};
 const home=g=>(MAPS[g.map].at||{})[g.mode]||0;
 /* bot darajalari 0..4 */
-const TRY=[10,16,34,64,130],WOB=[.075,.05,.03,.017,.005],WOC=[.05,.03,.018,.01,.002];
+const TRY=[10,14,22,34,60],WOB=[.085,.06,.044,.032,.02],WOC=[.055,.036,.026,.019,.012];
 function rng(a){return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 /* me: 0 oddiy soqqa, 1 yoki 2 o‘yinchining soqqasi */
 function body(x,y,c,me,o){const r=me?RS:o?RO:RT;return{x,y,vx:0,vy:0,r,m:r*r,f:o&&!me?1.7:1,c,me:me||0,hole:-1,out:false,gone:false,sx:0,sy:0,ph:c*1.7,dir:c}}
@@ -23,10 +23,10 @@ function layout(mode,seed,solo,map){
   if(mode==='d'){put(1,0,0);if(solo){put(5,92,0);put(6,188,.3)}else{put(4,115,0);put(4,225,.6)}}
   else if(mode==='o')for(let i=0;i<9;i++)bs.push(body(CX+(i-4)*82,Math.round(CY+(q()-.5)*46),i,0,true));
   /* chuqurcha: har bir chuqurcha yonida 3 tadan soqqa */
-  else HO.forEach((o,k)=>{for(let i=0;i<300&&bs.length<3*k+3;i++){const a=q()*6.283,d=112+q()*70,x=Math.round(o[0]+Math.cos(a)*d),y=Math.round(o[1]+Math.sin(a)*d);
+  else HO.forEach((o,k)=>{for(let i=0;i<300&&bs.length<3*k+3;i++){const a=q()*6.283,d=[116,142,168][bs.length-3*k],x=Math.round(o[0]+Math.cos(a)*d),y=Math.round(o[1]+Math.sin(a)*d);
     if(x>150&&x<W-150&&y>140&&y<850&&HO.every(e=>(e[0]-x)**2+(e[1]-y)**2>108**2)&&bs.every(b=>(b.x-x)**2+(b.y-y)**2>72**2)&&ob.every(e=>(e[0]-x)**2+(e[1]-y)**2>(e[2]+42)**2))bs.push(body(x,y,bs.length))}});
   return bs}
-function newGame(mode,opp,seed,cur=0,map='h'){const g={mode,map,opp,seed,bs:layout(mode,seed,opp==='solo',map),sc:[0,0],cur,run:0,n:0,left:opp==='solo'?5:0,over:false,log:[],at:0};toLine(g,home(g));return g}
+function newGame(mode,opp,seed,cur=0,map='h'){const g={mode,map,opp,seed,bs:layout(mode,seed,opp==='solo',map),sc:[0,0],cur,first:cur,tu:0,fill:0,n:0,left:opp==='solo'?5:RULE.shots,over:false,log:[],at:0};if(opp==='solo')toLine(g,home(g));else rack(g);return g}
 function shooter(g){return g.bs.find(b=>b.me===g.cur+1&&!b.gone)}
 function atLine(deg){const a=deg*Math.PI/180;return[Math.round(CX+LINE*Math.sin(a)),Math.round(CY+LINE*Math.cos(a))]}
 function free(g,x,y){return g.bs.every(b=>b.me===g.cur+1||b.gone||(b.x-x)**2+(b.y-y)**2>(b.r+RS+2)**2)}
@@ -70,6 +70,15 @@ function step(g,ev){
     ev&&ev('hit',p,-v,q)}}}
 function still(g){return g.bs.every(b=>b.gone||b.vx===0&&b.vy===0)}
 function copy(g){return{...g,sc:[...g.sc],log:[...g.log],bs:g.bs.map(b=>({...b}))}}
+/* Adolat qoidasi: 3 davra. Har davrada ikkalasi aynan bir xil terilgan maydonda 3 tadan otadi, shuning uchun birinchi boshlash
+   ustunlik bermaydi. Davrani navbatma-navbat boshlashadi: A B, B A, A B (botda har doim odam boshlaydi, bot kutdirmasin).
+   Hisob teng bo‘lsa, yana bir davra. */
+const sd=(s,t)=>(s*31+t*7919)%899999+1;
+const who=g=>(g.tu&1)^(g.opp==='bot'?0:g.tu>>1&1)^g.first;
+function rack(g){g.bs=layout(g.mode,sd(g.seed,(g.tu>>1)+g.fill*101),false,g.map);toLine(g,home(g))}
+function pass(g,R0){g.tu++;g.fill=0;
+  if(g.tu>=2*RULE.rounds&&!(g.tu&1)&&g.sc[0]!==g.sc[1]){g.over=true;g.win=g.sc[0]>g.sc[1]?0:1;return R0}
+  g.cur=who(g);g.left=RULE.shots;rack(g);return{...R0,next:true}}
 function settle(g){
   let got=0,pts=0,wrong=false,top=0;const me=g.cur;g.n++;
   for(const b of g.bs){if(b.me){if(b.hole>=0&&b.me===me+1)wrong=true}else if(b.out){const v=g.mode==='c'?VAL[b.hole]:1;got++;pts+=v;if(v>top)top=v}}
@@ -78,9 +87,10 @@ function settle(g){
   for(const b of g.bs){b.x=Math.round(b.x*100)/100;b.y=Math.round(b.y*100)/100;b.sx=b.sy=0}
   const s=shooter(g),X=s?s.x-CX:0,Y=s?s.y-CY:0,stay=!!s&&(g.mode==='c'||(g.mode==='d'?X*X+Y*Y<=R*R:Y<=LN&&Y>=-LN&&X<=LX&&X>=-LX)),rest=g.bs.some(b=>!b.me),R0={got,pts,wrong,top};
   if(g.opp==='solo'){g.left--;g.over=g.left<=0||!rest;if(!g.over){if(stay)g.onLine=false;else toLine(g,home(g))}return R0}
-  if(g.sc[me]>=GOAL[g.mode]||!rest){g.over=true;g.win=g.sc[0]===g.sc[1]?me:g.sc[0]>g.sc[1]?0:1;return R0}
-  if(got&&!wrong&&g.run<2){g.run++;if(stay)g.onLine=false;else toLine(g,home(g));return{...R0,again:true}}
-  g.run=0;g.cur=1-me;if(g.mode==='c'&&shooter(g))g.onLine=false;else toLine(g,home(g));return R0}
+  g.left--;if(g.left<=0||wrong)return pass(g,R0);
+  /* hammasi chiqib ketsa, shu navbatda yangi terim */
+  if(!rest){g.fill++;rack(g);return{...R0,again:true,fill:true}}
+  if(stay)g.onLine=false;else toLine(g,home(g));return{...R0,again:true}}
 /* otish: [burchak, vx, vy, yon, tepa] */
 function shoot(g,sh){if(g.onLine)toLine(g,sh[0]);const b=shooter(g);b.vx=sh[1];b.vy=sh[2];b.sx=sh[3];b.sy=sh[4];g.log.push(enc(sh))}
 function dry(g,sh){const k=copy(g);shoot(k,sh);let i=0;while(i++<1600&&!still(k))step(k);return[k,settle(k)]}
@@ -98,8 +108,8 @@ function plan(g,lvl,rnd){
     if(lvl>2&&rnd()<.35){sx=Math.round((rnd()-.5)*6);sy=Math.round((rnd()-.5)*6);ax-=sx*rnd()*14}
     ax+=(rnd()-.5)*sp;ay+=(rnd()-.5)*sp;
     const dx=ax-s.x,dy=ay-s.y,d=Math.sqrt(dx*dx+dy*dy)||1,v=vel(dx/d,dy/d,p,g.mode),[e,r]=dry(k,[k.at,v[0],v[1],sx,sy]);
-    const val=r.pts*8+r.got*2+(r.again?4:0)-(r.wrong?9:0)+(e.over&&e.win===g.cur?30:0)+rnd();
+    const val=r.pts*8+r.got*2+(r.again&&!e.onLine?1:0)-(r.wrong?9:0)+rnd();
     if(!best||val>best.val)best={val,at:k.at,ux:dx/d,uy:dy/d,p,sx,sy}}
   const a=(rnd()+rnd()-1)*wob*2,co=Math.cos(a),si=Math.sin(a),p=Math.min(1,Math.max(.02,best.p*(1+(rnd()-.5)*wob*3))),v=vel(best.ux*co-best.uy*si,best.ux*si+best.uy*co,p,g.mode);
   return[best.at,v[0],v[1],best.sx,best.sy]}
-if(typeof module!=='undefined')module.exports={newGame,plan,dry,enc,dec,shooter,rng,copy,step,still,shoot,settle,layout,MAPS,vel,GOAL};
+if(typeof module!=='undefined')module.exports={newGame,plan,dry,enc,dec,shooter,rng,copy,step,still,shoot,settle,layout,MAPS,vel,RULE,pass};
