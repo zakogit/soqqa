@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Soqqa</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=Unbounded:wght@700;900&display=swap" rel="stylesheet">
+<meta name="description" content="Bolalikdagi soqqa o‘yini telefonda: doira, chuqurcha va oshiq. Bot, do‘st yoki butun mahalla bilan o‘ynang.">
+<meta property="og:title" content="Soqqa"><meta property="og:description" content="Mahalladagi o‘yin, endi telefonda"><meta property="og:image" content="og.png">
+<meta name="theme-color" content="#1fb0aa">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<script src="config.js"></script>
+<script>
+/* Telegram ichida ochilsa, uning kutubxonasi yuklanadi */
+{let s='';try{s=sessionStorage.getItem('__telegram__initParams')||''}catch{}if(/tgWebApp/.test(location.hash+location.search+s)||window.TelegramWebviewProxy)document.write('<script src="https://telegram.org/js/telegram-web-app.js"><\/script>')}
+/* Yandex Metrika: config.js da raqam yozilsa ishlaydi */
+if(window.SOQQA_METRIKA){(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,'script','https://mc.yandex.ru/metrika/tag.js','ym');ym(SOQQA_METRIKA,'init',{clickmap:false,trackLinks:true,accurateTrackBounce:true});window.SOQQA_LOG=k=>ym(SOQQA_METRIKA,'reachGoal',k)}
+if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js'));
+</script>
+<style>
+/* Hovli kuni: firuza koshin, supurilgan tuproq, quyosh sarig‘i. Bitta palitra, ikki mavzuda ham bir xil. */
+:root{--sky:#1fb0aa;--deep:#0a3a43;--earth:#e0a462;--sun:#ffd12e;--ink:#07262d;--mist:#c9efec}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;color-scheme:light;background:var(--sky);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Unbounded,Rubik,sans-serif;font-weight:900;line-height:1.08;margin:0;text-wrap:balance}
+h2{font-size:clamp(28px,4.4vw,46px)}h3{font-size:20px;font-weight:700}
+p{margin:0}a{color:inherit}button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.band{padding-block:clamp(36px,6vw,76px);padding-inline:max(16px,calc((100vw - 1180px)/2))}
+.band>p{margin-top:10px;max-width:62ch}
+.btn{min-height:48px;border:0;border-radius:14px;padding:10px 20px;font-weight:700;background:var(--sun);color:var(--ink);box-shadow:0 4px 0 #b98a00}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #b98a00}
+.btn.alt{background:var(--mist);box-shadow:0 4px 0 #7fbdb9}
+.btn.dk{background:var(--ink);color:#fff;box-shadow:0 4px 0 #00000055}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;align-items:center;gap:10px;padding:10px max(16px,calc((100vw - 1180px)/2))}
+.logo{display:flex;align-items:center;font:900 26px/1 Unbounded,Rubik,sans-serif;text-decoration:none;letter-spacing:-.02em}
+.logo,.logo canvas{flex:none}.logo canvas{width:25px;height:25px;margin:2px 1px 0}
+nav{display:flex;gap:2px;margin-left:auto}
+nav a{padding:12px 10px;text-decoration:none;font-weight:500;border-radius:10px;white-space:nowrap}
+nav a:hover{background:#ffffff40}
+#lang{height:44px;border:0;border-radius:22px;background:var(--deep);color:#fff;padding:0 6px 0 14px;width:76px;flex:none;font-weight:700}
+#lang option{color:#000}
+#snd{width:44px;height:44px;border:0;border-radius:50%;background:var(--deep);display:grid;place-items:center;flex:none}
+#snd svg{width:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#snd[aria-pressed=false] .on{display:none}#snd[aria-pressed=true] .off{display:none}
+@media(max-width:700px){nav a:nth-child(n+3){display:none}}
+@media(max-width:520px){nav a{padding:12px 6px}nav a:first-child{display:none}}
+@media(max-width:430px){nav{visibility:hidden;width:0}}
+</style>
+<header>
+  <a class="logo" href="#oyin" aria-label="Soqqa">S<canvas id="lg" width="75" height="75"></canvas>qqa</a>
+  <nav><a href="#bugun" data-t>Bugun</a><a href="#yol" data-t>Mahalla yo‘li</a><a href="#qoidalar" data-t>Qoidalar</a><a href="#kolleksiya" data-t>Kolleksiya</a></nav>
+  <select id="lang" aria-label="Til / Язык / Language"><option value="uz">UZ</option><option value="ru">RU</option><option value="en">EN</option></select>
+  <button id="snd" aria-pressed="true" aria-label="Ovoz"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a9 9 0 0 1 0 12"/><path class="off" d="m17 9 5 6m0-6-5 6"/></svg></button>
+</header>
+
+<style>
+#oyin{display:grid;grid-template-columns:minmax(0,max(340px,calc((100svh - 252px)*.893))) 344px;gap:28px;align-items:start;justify-content:center;padding:4px max(16px,calc((100vw - 1120px)/2)) 40px}
+.yard{width:100%;margin-inline:auto;user-select:none;-webkit-user-select:none}
+.hud{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px}
+.pl{background:var(--deep);color:#fff;border-radius:14px;padding:7px 12px;border:3px solid var(--deep);display:flex;flex-wrap:wrap;gap:2px 10px;align-items:center;justify-content:space-between}
+.pl.on{border-color:var(--sun)}
+.pl b{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.pips{display:flex;gap:4px}.pips i{width:14px;height:14px;border-radius:50%;background:#ffffff26}
+.pips.num{font:700 18px/1.2 Rubik,sans-serif;color:var(--sun)}
+.pips i.f{background:radial-gradient(circle at 35% 30%,#fff 0 14%,var(--sun) 30%,#e08a00)}
+.solo .hud{grid-template-columns:1fr}
+.field{position:relative;border-radius:22px;overflow:hidden;box-shadow:0 0 0 6px var(--deep),0 18px 0 -4px #0a3a4355;aspect-ratio:1000/1120;background:var(--earth)}
+#cv{display:block;width:100%;height:100%;touch-action:none;cursor:grab;outline-offset:-6px}
+#msg{position:absolute;left:12px;right:12px;top:12px;text-align:center;pointer-events:none}
+#msg span{display:inline-block;background:#07262dd9;color:#fff;border-radius:18px;padding:6px 16px;font-weight:500;text-wrap:balance}
+#msg span:empty{display:none}
+#end{position:absolute;inset:0;display:grid;place-items:center;background:#07262d99;padding:14px}
+#end>div{background:#fff;border-radius:22px;padding:18px 18px 22px;text-align:center;width:min(100%,390px);max-height:100%;overflow:auto;display:grid;gap:8px;justify-items:center}
+#end h2{font-size:24px}#end canvas{width:80px;height:80px}
+#stars{display:flex;gap:6px}#stars svg{width:30px}
+.st{fill:#cfd9da}.st.f{fill:#f5ab00}
+#eb{display:grid;grid-template-columns:1fr 1fr;gap:12px 10px;width:100%;margin-top:4px}#eb .btn{padding:8px 6px;font-size:15px;display:grid;place-items:center;text-decoration:none;line-height:1.2}#eb .btn:first-child{grid-column:1/-1;font-size:17px}#eb .btn:nth-child(2):last-child{grid-column:1/-1}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;margin-top:14px;min-height:92px}
+.ctl.off{visibility:hidden}
+.pos{display:grid;font-weight:500}.pos.off{visibility:hidden}
+.pos input{width:100%;height:40px;margin:0;accent-color:var(--deep)}
+.dial{display:flex;align-items:center;gap:10px;font-weight:500;line-height:1.2}
+.dial div{width:112px;text-align:right}.dial small{display:block;font-size:14px;font-weight:400}
+#dial{width:88px;height:88px;border-radius:50%;touch-action:none;cursor:pointer;flex:none}
+aside{background:var(--deep);color:#fff;border-radius:22px;padding:20px;display:grid;gap:16px}
+aside h1{font-size:23px;line-height:1.15}
+aside p{color:#d5ecea}
+fieldset{border:0;margin:0;padding:0}
+legend{padding:0;margin-bottom:6px;font-weight:500;color:#a9d8d4}
+.seg{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.seg.three{grid-template-columns:repeat(3,1fr)}.seg.four{grid-template-columns:repeat(4,1fr)}
+.seg label{position:relative;display:grid;place-items:center;min-height:46px;padding:4px 5px;border-radius:12px;background:#ffffff1a;font-weight:500;text-align:center;line-height:1.15;cursor:pointer}
+.seg.three label,.seg.four label{font-size:15px}
+.seg input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.seg label:has(:checked){background:var(--sun);color:var(--ink);font-weight:700}
+.seg label:has(:focus-visible){outline:3px solid #fff;outline-offset:2px}
+.net{display:grid;gap:10px}
+.net input{width:100%;min-height:48px;border-radius:12px;border:2px solid #ffffff55;background:#ffffff14;color:#fff;padding:8px 12px}
+.net input::placeholder{color:#a9d8d4}
+.net .two{display:grid;grid-template-columns:1fr auto;gap:8px}
+.net ol{margin:0;padding-left:22px;display:grid;gap:4px}
+.warm{color:#ffe79a!important}.warm:empty{display:none}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;border:3px solid var(--sun);border-radius:16px;padding:12px 20px;font-weight:500;width:max-content;max-width:calc(100vw - 32px);text-align:center;z-index:9}
+@media(max-width:860px){#oyin{grid-template-columns:minmax(0,1fr);padding-inline:12px;gap:16px}.yard{width:min(100%,560px)}aside{width:min(100%,560px);margin-inline:auto}.dial div{width:86px}}
+</style>
+<main id="oyin">
+  <section class="yard" id="yard">
+    <div class="hud" aria-live="polite">
+      <div class="pl" id="p0"><b></b><span class="pips"></span></div>
+      <div class="pl" id="p1"><b></b><span class="pips"></span></div>
+    </div>
+    <div class="field">
+      <canvas id="cv" tabindex="0" aria-label="Soqqa maydoni. Orqaga torting va qo‘yib yuboring. Klaviaturada: chap va o‘ng yo‘nalish, yuqori va past kuch, bo‘sh joy tugmasi otadi."></canvas>
+      <div id="msg" aria-live="polite"><span></span></div>
+      <div id="end" hidden><div><canvas id="ec" width="288" height="288"></canvas><div id="stars" hidden></div><h2 id="et"></h2><p id="ed"></p><div id="eb"></div></div></div>
+    </div>
+    <div class="ctl" id="ctl">
+      <label class="pos" id="posw"><span data-t>Turish joyi</span><input type="range" id="pos" min="-48" max="48" value="0"></label>
+      <div class="dial"><div><span data-t>Zarba nuqtasi</span><small id="spt"></small></div><canvas id="dial" width="264" height="264" tabindex="0" role="slider" aria-valuemin="-3" aria-valuemax="3" aria-valuenow="0" aria-label="Zarba nuqtasi"></canvas></div>
+    </div>
+  </section>
+  <aside>
+    <h1 data-t>Mahalladagi o‘yin, endi telefonda</h1>
+    <fieldset><legend data-t>Kim bilan</legend><div class="seg">
+      <label><input type="radio" name="opp" id="oy" value="yol"><span data-t>Mahalla yo‘li</span></label>
+      <label><input type="radio" name="opp" id="ob" value="bot" checked><span data-t>Bot</span></label>
+      <label><input type="radio" name="opp" id="ot" value="two"><span data-t>Ikki kishi, bitta telefon</span></label>
+      <label><input type="radio" name="opp" id="ok" value="tour"><span data-t>Turnir, 3–8 kishi</span></label>
+      <label><input type="radio" name="opp" id="os" value="solo"><span data-t>5 otish chaqirig‘i</span></label>
+      <label><input type="radio" name="opp" id="ol" value="link"><span data-t>Havola orqali 1v1</span></label>
+      <label id="onl"><input type="radio" name="opp" id="on" value="net"><span data-t>Onlayn xona</span></label></div></fieldset>
+    <p data-for="yol" id="yolt"></p>
+    <fieldset data-for="bot two tour solo link net"><legend data-t>O‘yin turi</legend><div class="seg three">
+      <label><input type="radio" name="mode" id="md" value="d" checked><span data-t>Doira</span></label>
+      <label><input type="radio" name="mode" id="mc" value="c"><span data-t>Chuqurcha</span></label>
+      <label><input type="radio" name="mode" id="mo" value="o"><span data-t>Oshiq</span></label></div></fieldset>
+    <fieldset data-for="bot two tour solo link net"><legend data-t>Maydon</legend><div class="seg four">
+      <label><input type="radio" name="map" id="ph" value="h" checked><span data-t>Hovli</span></label>
+      <label><input type="radio" name="map" id="pm" value="m"><span data-t>Maktab</span></label>
+      <label><input type="radio" name="map" id="pb" value="b"><span data-t>Bozor</span></label>
+      <label><input type="radio" name="map" id="pt" value="t"><span data-t>Tom</span></label></div></fieldset>
+    <fieldset data-for="bot"><legend data-t>Bot darajasi</legend><div class="seg three">
+      <label><input type="radio" name="lvl" id="l0" value="0" checked><span data-t>Oson</span></label>
+      <label><input type="radio" name="lvl" id="l1" value="1"><span data-t>O‘rta</span></label>
+      <label><input type="radio" name="lvl" id="l2" value="2"><span data-t>Qiyin</span></label></div></fieldset>
+    <div class="net" data-for="tour" hidden>
+      <input id="tn" data-p="Ismlar, vergul bilan" autocomplete="off">
+      <button class="btn" id="tb" data-t>Turnirni boshlash</button>
+      <p class="warm" id="ts" role="status"></p><ol id="tl"></ol>
+    </div>
+    <div class="net" data-for="solo link net" hidden><input id="nick" maxlength="14" data-p="Ismingiz" autocomplete="nickname"></div>
+    <p data-for="solo" hidden id="solot"></p>
+    <div class="net" data-for="link" hidden>
+      <p id="lt" data-t>Navbatingizni o‘ynang va havolani Telegramda yuboring. Do‘stingiz otishlaringizni ko‘radi, o‘zi otadi va havolani qaytaradi.</p>
+      <div class="two"><input id="paste" data-p="Kelgan havola" autocomplete="off"><button class="btn alt" id="po" data-t>Ochish</button></div>
+      <p class="warm" id="ls" role="status"></p>
+    </div>
+    <div class="net" data-for="net" hidden>
+      <button class="btn" id="mk" data-t>Xona ochish</button>
+      <div class="two"><input id="code" maxlength="4" inputmode="numeric" data-p="Xona kodi" autocomplete="off"><button class="btn alt" id="jn" data-t>Kirish</button></div>
+      <p class="warm" id="ns" role="status"></p>
+      <button class="btn alt" id="nl" hidden data-t>Taklifni nusxalash</button>
+    </div>
+    <button class="btn" id="ng" data-t data-for="yol bot two solo link net">Yangi o‘yin</button>
+  </aside>
+</main>
+
+<style>
+#bugun{background:var(--sun);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:clamp(24px,5vw,72px);align-items:center}
+.run{display:flex;align-items:baseline;gap:14px;margin:18px 0 14px}
+.run b{font:900 clamp(64px,10vw,112px)/.85 Unbounded,Rubik,sans-serif}
+.run span{font-size:20px;font-weight:500;max-width:11ch;line-height:1.15}
+#days{display:flex;gap:8px;margin-bottom:22px}#days i{width:26px;height:26px;border-radius:50%;border:3px solid var(--ink)}#days i.f{background:var(--ink)}
+#tasks{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+#tasks li{background:#fff;border-radius:18px;padding:14px 18px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 14px;font-weight:500;font-size:18px;line-height:1.25}
+#tasks u{grid-column:1/-1;height:12px;border-radius:9px;background:#e7ecec;overflow:hidden;text-decoration:none}
+#tasks u i{display:block;height:100%;background:var(--sky)}
+#tasks li.ok{background:var(--ink);color:#fff}#tasks li.ok u i{background:var(--sun)}
+@media(max-width:760px){#bugun{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="bugun">
+  <div><h2 data-t>Bugungi uch topshiriq</h2>
+    <div class="run"><b id="sn">0</b><span data-t>kun ketma-ket</span></div>
+    <div id="days" aria-hidden="true"></div>
+    <button class="btn dk" id="dg" data-t>Bugungi maydonni o‘ynash</button></div>
+  <ul id="tasks"></ul>
+</section>
+
+<style>
+#yol{background:var(--earth)}
+#yolg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:26px 18px;margin-top:28px}
+#yolg section>h3{margin-bottom:10px}
+#yolg section>div{display:grid;gap:10px}
+#yolg button{display:grid;grid-template-columns:60px minmax(0,1fr);gap:0 12px;align-items:center;text-align:left;border:3px solid transparent;border-radius:18px;background:#fff8ec;padding:10px 12px;width:100%}
+#yolg canvas{grid-row:1/4;width:60px;height:60px}
+#yolg b{font-size:17px;line-height:1.15}#yolg span{font-size:15px;line-height:1.2}
+#yolg em{display:flex;gap:2px;margin-top:3px}#yolg svg{width:19px}
+#yolg .now{border-color:var(--ink);background:var(--sun)}
+#yolg [aria-disabled=true]{background:#fff8ec66;cursor:default}#yolg [aria-disabled=true] canvas{opacity:.4}
+@media(max-width:1000px){#yolg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){#yolg{gap:22px 10px}#yolg button{grid-template-columns:46px minmax(0,1fr);gap:0 8px;padding:9px 8px}#yolg canvas{width:46px;height:46px}#yolg b{font-size:15px}#yolg span{font-size:13px}#yolg svg{width:16px}}
+</style>
+<section class="band" id="yol">
+  <h2 data-t>Mahalla yo‘li</h2>
+  <p><span data-t>Hovlidan tomgacha 16 raqib. Raqibga qancha kam ochko bersangiz, shuncha ko‘p yulduz olasiz.</span> <b id="ysum"></b></p>
+  <div id="yolg"></div>
+</section>
+
+<style>
+#qoidalar{background:var(--mist)}
+.rules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(28px,4vw,56px);margin-top:28px}
+.rules canvas{width:100%;aspect-ratio:16/10;border-radius:20px;display:block;margin-bottom:18px;box-shadow:0 0 0 5px var(--ink)}
+.rules h3{font-size:26px;font-weight:900}
+.rules ol{margin:12px 0 0;padding-left:22px;display:grid;gap:8px;max-width:52ch}
+.rules li::marker{font-weight:700}
+.vow{margin-top:36px!important;max-width:none!important;background:var(--ink);color:#fff;border-radius:20px;padding:20px 24px;font-size:19px;font-weight:500;text-wrap:balance}
+@media(max-width:720px){.rules{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="qoidalar">
+  <h2 data-t>Uch o‘yin, bitta harakat</h2>
+  <div class="rules">
+    <article><canvas id="r1" aria-hidden="true"></canvas><h3 data-t>Doira</h3><ol>
+      <li data-t>Doirada 9 ta soqqa turadi. Chiziqdan otib, ularni tashqariga urib chiqarasiz.</li>
+      <li data-t>Urib chiqarsangiz, yana otasiz. Soqqangiz doirada qolgan bo‘lsa, turgan joyidan.</li>
+      <li data-t>Bir navbatda ko‘pi bilan 3 marta otiladi. Birinchi bo‘lib 5 ta chiqargan yutadi.</li></ol></article>
+    <article><canvas id="r2" aria-hidden="true"></canvas><h3 data-t>Chuqurcha</h3><ol>
+      <li data-t>Soqqangiz bilan boshqa soqqalarni urib, chuqurchaga tushirasiz. Uzoq chuqurcha qimmatroq: 1, 2 va 3 ochko.</li>
+      <li data-t>Tushirsangiz, soqqangiz to‘xtagan joydan yana otasiz. Bir navbatda ko‘pi bilan 3 marta.</li>
+      <li data-t>O‘z soqqangiz tushib ketsa, navbat o‘tadi va chiziqdan boshlaysiz. Birinchi bo‘lib 10 ochko yig‘gan yutadi.</li></ol></article>
+    <article><canvas id="r3" aria-hidden="true"></canvas><h3 data-t>Oshiq</h3><ol>
+      <li data-t>9 ta oshiq bir qatorda turadi. Ular soqqadan og‘irroq sirpanadi, shuning uchun kuchli va aniq urish kerak.</li>
+      <li data-t>Oshiq bo‘r bilan chizilgan maydondan chiqsa, sizniki.</li>
+      <li data-t>Birinchi bo‘lib 5 ta oshiq olgan yutadi.</li></ol></article>
+    <article><canvas id="r4" aria-hidden="true"></canvas><h3 data-t>Zarba nuqtasi</h3><ol>
+      <li data-t>Yoniga ursangiz, soqqa yo‘lda buriladi va to‘siqni aylanib o‘tadi.</li>
+      <li data-t>Tepasiga ursangiz, to‘qnashuvdan keyin oldinga yuradi.</li>
+      <li data-t>Pastiga ursangiz, orqaga qaytadi. Keyingi otish uchun yaxshi joyda qolish shundan boshlanadi.</li></ol></article>
+  </div>
+  <p class="vow" data-t>Soqqa tikilmaydi. Yutqazgan hech narsa yo‘qotmaydi, g‘olib yangi soqqa ochadi.</p>
+</section>
+
+<style>
+#kolleksiya{background:var(--deep);color:#fff}
+#kolleksiya>p{color:#c5e6e3}
+#sk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px;margin-top:28px}
+#sk button{border:3px solid transparent;border-radius:20px;background:#ffffff12;padding:14px 6px 12px;display:grid;justify-items:center;align-content:start;gap:2px;color:#fff}
+#sk button[aria-pressed=true]{border-color:var(--sun);background:#ffffff24}
+#sk canvas{width:min(96px,80%);aspect-ratio:1}
+#sk b{font-size:16px;line-height:1.2}#sk span{color:#a9d8d4;font-size:14px;line-height:1.25;text-align:center}
+#sk [aria-disabled=true]{cursor:default}#sk [aria-disabled=true] canvas{opacity:.42}
+#sk [aria-pressed=true] span{color:var(--sun)}
+#stat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin:34px 0 0}
+#stat div{border-top:3px solid #ffffff40;padding-top:10px}
+#stat b{display:block;font:900 clamp(30px,5vw,48px)/1 Unbounded,Rubik,sans-serif;color:var(--sun)}
+#stat span{color:#c5e6e3;line-height:1.25;display:block;margin-top:6px}
+@media(max-width:900px){#sk{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:560px){#sk{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#stat{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="band" id="kolleksiya">
+  <h2 data-t>Cho‘ntakdagi soqqalar</h2>
+  <p data-t>G‘alaba, yulduz va ketma-ket kunlar uchun yangisi ochiladi. Hammasi bir xil otiladi, farqi faqat ko‘rinishda.</p>
+  <div id="sk"></div>
+  <div id="stat"></div>
+</section>
+
+<style>
+#rejada{background:var(--sky)}
+.next{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:28px;padding:0;list-style:none}
+.next li{border-top:4px solid var(--ink);padding-top:14px}.next p{margin-top:8px}
+@media(max-width:700px){.next{grid-template-columns:minmax(0,1fr)}}
+footer{background:var(--ink);color:#c5e6e3;padding:26px max(16px,calc((100vw - 1180px)/2));display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:space-between}
+</style>
+<section class="band" id="rejada">
+  <h2 data-t>Keyin nima qo‘shiladi</h2>
+  <ul class="next">
+    <li><h3 data-t>Tirik raqib</h3><p data-t>Bir tugma bilan darajangizga mos odam topiladi.</p></li>
+    <li><h3 data-t>Mahallalar ligasi</h3><p data-t>Har g‘alaba mahallangiz yoki maktabingizga ochko beradi.</p></li>
+    <li><h3 data-t>Telefon ilovasi</h3><p data-t>Android va iOS uchun, natijalaringiz saqlangan holda.</p></li>
+  </ul>
+</section>
+<footer><span data-t>Soqqa, sinov versiyasi</span><span data-t>Soqqa sotilmaydi va pulga almashmaydi</span></footer>
+<div id="toast" role="status" hidden></div>
+
+<script src="engine.js"></script>
+<script src="art.js"></script>
+<script src="lang.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

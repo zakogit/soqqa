@@ -1,0 +1,29 @@
+# Soqqani o‘z saytingiz va Telegram botga qo‘yish
+
+Bu papka tayyor sayt. Server kerak emas, HTTPS bilan ishlaydigan oddiy fayl hosting yetadi (masalan, GitHub Pages).
+
+## 1. Saytga qo‘yish
+
+1. Papkadagi hamma faylni hostingning asosiy papkasiga yuklang. `index.html` nomi o‘zgarmasin.
+2. Manzilni telefonda oching. Bir marta ochilgandan keyin o‘yin internetsiz ham ishlaydi.
+3. Brauzer menyusidan «Bosh ekranga qo‘shish» bosilsa, o‘yin ilova kabi ochiladi.
+
+## 2. Telegram botga ulash
+
+1. Telegramda @BotFather ni oching va `/newbot` bilan bot yarating.
+2. `/newapp` yuboring va botni tanlang. Nom, qisqa tavsif, rasm (`telegram-640x360.png`) va sayt manzilini bering. Oxirida qisqa nom so‘raydi, masalan `play`.
+3. `config.js` faylida `SOQQA_BOT` ga bot va qisqa nomni yozing: `'botingiz_bot/play'`. Shundan keyin o‘yindagi hamma chaqiriq va navbat havolasi bot ichida ochiladi.
+4. `/setmenubutton` bilan bot chatidagi tugmaga shu sayt manzilini bering.
+
+Bot tokenini hech kimga bermang, bu papkaga ham yozmang: o‘yinga u kerak emas.
+
+## 3. O‘yinchilar qaytishini o‘lchash
+
+1. metrika.yandex.ru da hisoblagich oching.
+2. Raqamini `config.js` dagi `SOQQA_METRIKA` ga yozing.
+3. Ikkita maqsad qo‘shing (turi: JavaScript hodisa): `play` partiya tugaganda, `share` havola yuborilganda ishlaydi.
+
+## Yangilash
+
+Fayllarni almashtirganda `sw.js` dagi `V` qiymatini ham o‘zgartiring, aks holda telefonlarda eski nusxa qolishi mumkin.
+`engine.js` dagi fizikani o‘zgartirsangiz, `ENG` raqamini oshiring: eski havolalar yangi fizikada noto‘g‘ri ko‘rinadi.
