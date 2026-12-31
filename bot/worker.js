@@ -1,5 +1,5 @@
 /* Soqqa boti. Cloudflare Workers’da ishlaydi, tokeni BOT_TOKEN maxfiy qiymatida turadi (kodda emas).
-   GET  /        botni ulaydi: webhook, menyu tugmasi, buyruqlar
+   GET  /bot     botni ulaydi: webhook, menyu tugmasi, buyruqlar
    POST /tg      Telegram xabarlari: /start va @bot orqali chaqirish
    POST /invite  o‘yindan: GIF, matn va tugmali postni tayyorlaydi */
 const T = {
@@ -92,7 +92,7 @@ export default {
       if (!env.BOT_TOKEN || !same(req.headers.get('x-telegram-bot-api-secret-token') || '', await hookKey(env))) return new Response(null, { status: 403 });
       const u = await req.json().catch(() => null); if (u) ctx.waitUntil(update(u, env).catch(e => console.log(String(e)))); return new Response('ok');
     }
-    if (url.pathname === '/' && req.method === 'GET') return page(await setup(url.origin, env));
+    if (/^\/bot\/?$/.test(url.pathname) && req.method === 'GET') return page(await setup(url.origin, env));
     return new Response(null, { status: 404 });
   },
 };

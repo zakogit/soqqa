@@ -1,0 +1,13 @@
+{
+  /* Cloudflare: sayt fayllari va bot bitta manzilda. BOT_TOKEN bu yerga yozilmaydi, Cloudflare’dagi Secret bo‘lib turadi */
+  "name": "soqqa",
+  "main": "bot/worker.js",
+  "compatibility_date": "2026-06-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": { "directory": "./" },
+  "vars": {
+    "SITE": "https://zakogit.github.io/soqqa/",
+    "APP": "https://t.me/soqqagamesbot/play"
+  }
+}

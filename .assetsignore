@@ -1,0 +1,13 @@
+.git
+.github
+.gitignore
+.assetsignore
+.wrangler
+node_modules
+bot
+wrangler.jsonc
+package*.json
+.dev.vars*
+.nojekyll
+README.md
+YORIQNOMA.md
