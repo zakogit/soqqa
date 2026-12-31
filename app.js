@@ -298,7 +298,7 @@ const STR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3 6.6 7.2.
 let SHOP={goods:null,open:false},BI='',braf=0,TAB='m',GF=null;
 const KD={m:['Soqqa','Шарик','Marble'],f:['Maydon','Поле','Field'],i:['Iz','След','Trail'],e:['Effekt','Эффект','Effect'],t:['To‘plam','Наборы','Sets']},NONE={f:'Oddiy maydon',i:'Oddiy iz',e:'Oddiy effekt'};
 const price=id=>SHOP.goods&&id in SHOP.goods?SHOP.goods[id]:priceOf(id,mineAll(),Date.now()),deal=()=>SHOP.deal??dealOf(mineAll(),Date.now()),full=id=>partsOf(id).every(has);
-const daysLeft=id=>Math.max(1,Math.ceil((itemOf(id).till-Date.now())/864e5));
+const daysLeft=id=>Math.max(1,Math.round((itemOf(id).till-Date.now())/864e5));
 function pick(i){skin=i;store.set('skin',i);cloud();N&&hi(N);shelf();logo();ball(false);spin(SP.x,SP.y);kick()}
 /* narsani taqib olish. To‘plam bo‘lsa, ichidagilarning hammasi */
 function equip(id){for(const x of partsOf(id)){const k=GOODS[x].k;if(k==='m'){skin=SK.indexOf(skOf(x));store.set('skin',skin)}else LOOK[k]=x}wearSave()}
