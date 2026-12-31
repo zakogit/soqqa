@@ -25,6 +25,17 @@ Bot tokenini hech kimga bermang, bu papkaga ham yozmang. U faqat Cloudflare’da
 2. Raqamini `config.js` dagi `SOQQA_METRIKA` ga yozing.
 3. Ikkita maqsad qo‘shing (turi: JavaScript hodisa): `play` partiya tugaganda, `share` havola yuborilganda ishlaydi.
 
+## 4. Reklama (AdsGram), hozir o‘chiq
+
+Kuniga 500 kishi kira boshlaganda yoqing. AdMob Telegram ichida ishlamaydi, shuning uchun AdsGram tanlangan.
+
+1. partner.adsgram.ai da ro‘yxatdan o‘ting va ilovani qo‘shing: havolasi `https://t.me/soqqagamesbot/play`, sayti `https://zakogit.github.io/soqqa/`.
+2. Yordam xizmatiga (@adsgramsupport) yozib, Gambling va Adult reklamalarini o‘chirtiring: o‘yinni bolalar ham o‘ynaydi.
+3. Ikkita blok oching: Reward va Interstitial.
+4. Raqamlarini `config.js` dagi `SOQQA_ADS` ga yozing: `{ video: '1234', ekran: 'int-1234' }`. Bo‘sh qoldirilgani o‘chiq turadi.
+
+Video evaziga do‘kondagi bitta narsa bir kunga beriladi, haftada bir marta. To‘liq ekranli reklama bot bilan har 3-o‘yindan keyin chiqadi. Yangi odamga, do‘st bilan o‘yinda va narsa sotib olgan odamga chiqmaydi.
+
 ## Yangilash
 
 Fayllarni almashtirganda `sw.js` dagi `V` qiymatini ham o‘zgartiring, aks holda telefonlarda eski nusxa qolishi mumkin.

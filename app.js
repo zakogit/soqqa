@@ -57,12 +57,14 @@ let OWN=new Set(store.get('own',[])); /* sotib olinganlar: ro‘yxat bot xizmati
 /* ilgari hamma soqqa bepul ochilardi. O‘shanda ochib olganlari odamning o‘zida qoladi (P.old) */
 const LEG=['w0','w0','w1','w2','w4','w6','w9','w13','s5','s12','s22','s40','d3','d7'],leg=p=>p.plays?LEG.map((r,i)=>(r[0]==='w'?p.wins:r[0]==='s'?(p.stars||[]).reduce((a,b)=>a+(b||0),0):p.long)>=+r.slice(1)?i:-1).filter(i=>i>=0):[];
 if(!P.old){P.old=leg(P);store.set('p',P)}
-const cond=s=>s.w!=null?s.w<=P.wins:s.s!=null?s.s<=stars():s.d<=P.long,open=s=>P.old.includes(SK.indexOf(s))||(s.p?OWN.has(s.p):cond(s));
+/* video evaziga bir kunga berilgan narsalar: {id: muddati}. Egalik (has) emas, faqat taqish mumkin */
+let RENT=store.get('rent',{});const lent=id=>RENT[id]>Date.now();
+const cond=s=>s.w!=null?s.w<=P.wins:s.s!=null?s.s<=stars():s.d<=P.long,open=s=>P.old.includes(SK.indexOf(s))||(s.p?OWN.has(s.p)||lent(s.p):cond(s));
 const has=id=>OWN.has(id)||GOODS[id]?.k==='m'&&P.old.includes(SK.indexOf(skOf(id))),mineAll=()=>Object.keys(GOODS).filter(has);
 const li=()=>L==='ru'?1:L==='en'?2:0,gn=id=>itemOf(id).n[li()],skn=s=>s.p?gn(s.p):t(s.n);
 /* tanlangan ko‘rinish: f maydon, i iz, e effekt. Sinov o‘yinida (G.try) sinalayotgani ustun turadi */
 let LOOK=Object.assign({f:'',i:'',e:''},store.get('look',{}));
-const tryOf=k=>G?.try&&partsOf(G.try).find(x=>GOODS[x].k===k)||'',lk=k=>tryOf(k)||(has(LOOK[k])?LOOK[k]:''),mySk=()=>tryOf('m')?skOf(tryOf('m')):SK[skin];
+const tryOf=k=>G?.try&&partsOf(G.try).find(x=>GOODS[x].k===k)||'',lk=k=>tryOf(k)||(has(LOOK[k])||lent(LOOK[k])?LOOK[k]:''),mySk=()=>tryOf('m')?skOf(tryOf('m')):SK[skin];
 let known=SK.map(open),skin=store.get('skin',0),mute=store.get('mute',false);const want=skin;if(!SK[skin]||!known[skin])skin=0;
 /* Telegram xotirasi: natija telefon almashsa ham qoladi */
 let ct=0;const cloudOk=()=>TW&&TW.isVersionAtLeast?.('6.9')&&TW.CloudStorage;
@@ -157,7 +159,7 @@ const GAP={d:4,c:8,o:4};
 function finish(){
   const me=side(),duel=G.opp==='bot'||G.opp==='net',won=duel&&G.win===me,score=t('Hisob {a}:{b}.',{a:G.sc[me],b:G.sc[1-me]});
   if(G.watch){cfg.goal=G.sc[0];const s=G.sc[0];return card({h:t('{x}: {n} ochko',{x:G.watch,n:s}),d:t('Endi siz o‘ting.'),b:[[t('O‘ynash'),fresh]]})}
-  P.plays++;{const w=G.mode+'.'+(G.st!=null?'yol':G.tour?'tour':G.opp);if(G.opp!=='net')log('play',w);else window.SOQQA_LOG?.('play');if(won)log('win',w)}if(duel){if(won){P.wins++;P.row++;P.best=Math.max(P.best,P.row)}else P.row=0}
+  P.plays++;{const w=G.mode+'.'+(G.st!=null?'yol':G.tour?'tour':G.opp);if(G.opp!=='net')log('play',w);else window.SOQQA_LOG?.('play');if(won)log('win',w)}if(G.opp==='bot'&&!G.tour&&!G.try)store.set('adn',store.get('adn',0)+1);if(duel){if(won){P.wins++;P.row++;P.best=Math.max(P.best,P.row)}else P.row=0}
   let st=null;if(G.st!=null&&won){const d=G.sc[0]-G.sc[1],k=GAP[G.mode];st=d>=k?3:d>=k/2?2:1;P.stars[G.st]=Math.max(P.stars[G.st]||0,st)}
   save();bump('play');if(won){bump('win');if(G.map!=='h')bump('map'+G.map);if(G.mode==='o')bump('osh');if(G.gone==null&&G.sc[me]-G.sc[1-me]>=3)bump('dry')}
   const nw=unlock(),extra=nw>=0?' '+t('Yangi soqqa: {x}',{x:skn(SK[nw])})+'.':'',take=nw>=0?[[t('Shu soqqani olish'),()=>{pick(nw);fresh()}]]:[];stat();
@@ -167,10 +169,10 @@ function finish(){
       b:[...sends(t('Do‘stga chaqiriq'),'Soqqa: 5 otishda {n} ochko oldim. Shu maydonda yutib ko‘r: {u}',()=>({n:s,u:ghostUrl()})),[t('Yana o‘ynash'),fresh],[t('Boshqa maydon'),()=>{cfg.seed=rnd6();cfg.goal=null;fresh()}]]})}
   if(G.opp==='two'){if(G.tour)return tourDone();return card({h:t('{x} yutdi',{x:names()[G.win]}),d:t('Hisob {a}:{b}.',{a:G.sc[0],b:G.sc[1]}),snd:true,b:[[t('Yana o‘ynash'),fresh]]})}
   if(G.st!=null){road();const i=G.st,nx=i+1<STG.length;return card({h:won?t('{x} yutildi!',{x:t(STG[i].n)}):t('Bu safar {x} yutdi',{x:t(STG[i].n)}),d:score+(won&&!nx?' '+t('Yo‘l tugadi. Endi hamma yulduzni yig‘ing.'):'')+(won&&st<3?' '+t('Uch yulduz uchun {n} ochko farq kerak.',{n:GAP[G.mode]}):'')+extra,st:won?st:null,snd:won,art:nw>=0?SK[nw]:STG[i],
-    b:[won&&nx?[t('Keyingi raqib'),()=>stage(i+1)]:[t('Yana urinish'),()=>stage(i)],...(won&&nx?[[t('Yana urinish'),()=>stage(i)]]:[]),...take]})}
+    b:[won&&nx?[t('Keyingi raqib'),gap(()=>stage(i+1))]:[t('Yana urinish'),gap(()=>stage(i))],...(won&&nx?[[t('Yana urinish'),gap(()=>stage(i))]]:[]),...take]})}
   if(G.opp==='net'){const x=foe(),q=G.gone!=null;store.set('live',0);card({h:q?won?t('Texnik g‘alaba!'):t('Texnik mag‘lubiyat'):won?t('Yutdingiz!'):t('Bu safar {x} yutdi',{x}),d:'',snd:won,art:nw>=0?SK[nw]:0,b:[[t('Yana o‘ynash'),again],[t('Chiqish'),()=>{quit();fresh()}]]});N.d=(!q?score:G.idle?won?t('{x} ikki marta navbatini o‘tkazib yubordi.',{x}):t('Ikki marta navbatingizni o‘tkazib yubordingiz.'):won?t('{x} o‘yin tugamasdan chiqib ketdi.',{x}):t('O‘yin tugamasdan chiqib ketgansiz.'))+extra;const y=[SK[N.st?.p[1-me]?.s]?.p,...(N.st?.p[1-me]?.x||'').split('.')].find(x=>GOODS[x]&&!has(x)&&price(x));$('en').hidden=!y;if(y){$('en').textContent=t('{x} «{y}» bilan o‘ynadi. Ko‘rish',{x:foe(),y:gn(y)});$('en').onclick=()=>{sound();buyOpen(y)}}return netEnd()}
-  const T=G.try;if(T&&!full(T)&&price(T))return card({h:won?t('Yutdingiz!'):t('Bu safar raqib yutdi'),d:score+' '+t('«{x}» yoqdimi?',{x:gn(T)}),snd:won,art:partsOf(T).map(skOf).find(Boolean)||0,b:[[t('{n} yulduzga olish',{n:price(T)}),()=>buyOpen(T)],[t('Yana o‘ynash'),fresh]]});
-  card({h:won?t('Yutdingiz!'):t('Bu safar raqib yutdi'),d:score+(won?extra||nextUp():''),snd:won,art:nw>=0?SK[nw]:0,b:[[t('Yana o‘ynash'),fresh],...(take.length?take:[[t('Do‘st bilan o‘ynash'),friend]])]})}
+  const T=G.try;if(T&&!full(T)&&price(T))return card({h:won?t('Yutdingiz!'):t('Bu safar raqib yutdi'),d:score+' '+t('«{x}» yoqdimi?',{x:gn(T)}),snd:won,art:partsOf(T).map(skOf).find(Boolean)||0,b:[[t('{n} yulduzga olish',{n:price(T)}),()=>buyOpen(T)],...(canRent(T)?[[t('Video ko‘rib, 1 kun ishlatish'),b=>rent(T,b)]]:[]),[t('Yana o‘ynash'),fresh]]});
+  card({h:won?t('Yutdingiz!'):t('Bu safar raqib yutdi'),d:score+(won?extra||nextUp():''),snd:won,art:nw>=0?SK[nw]:0,b:[[t('Yana o‘ynash'),gap(fresh)],...(take.length?take:[[t('Do‘st bilan o‘ynash'),friend]])]})}
 const nextUp=()=>{const s=SK.find(s=>!s.p&&s.w>P.wins);return s?' '+t('Keyingi soqqagacha g‘alaba: {n}.',{n:s.w-P.wins}):''};
 /* Telegramga yuborish: bot ichida o‘sha yerda, saytda oddiy havola orqali */
 const tme=(k,v)=>`https://t.me/share/url?url=${encodeURIComponent(v.u)}&text=${encodeURIComponent(t(k,{...v,u:''}).replace(/[:\s]+$/,''))}`;
@@ -305,7 +307,7 @@ const price=id=>SHOP.goods&&id in SHOP.goods?SHOP.goods[id]:priceOf(id,mineAll()
 const daysLeft=id=>Math.max(1,Math.round((itemOf(id).till-Date.now())/864e5));
 function pick(i){skin=i;store.set('skin',i);cloud();N&&hi(N);shelf();logo();ball(false);spin(SP.x,SP.y);kick()}
 /* narsani taqib olish. To‘plam bo‘lsa, ichidagilarning hammasi */
-function equip(id){for(const x of partsOf(id)){const k=GOODS[x].k;if(k==='m'){skin=SK.indexOf(skOf(x));store.set('skin',skin)}else LOOK[k]=x}wearSave()}
+function equip(id){if(!full(id)&&GOODS[id]?.k==='m'&&!RENT[SK[skin].p])store.set('skin0',skin);for(const x of partsOf(id)){const k=GOODS[x].k;if(k==='m'){skin=SK.indexOf(skOf(x));store.set('skin',skin)}else LOOK[k]=x}wearSave()}
 function wearSave(){store.set('look',LOOK);cloud();base=null;N&&hi(N);shelf();logo();ball(false);spin(SP.x,SP.y);kick()}
 const shelfInk=(c,s)=>p=>{const x=c.getContext('2d');x.clearRect(0,0,260,260);marble(x,130,116,88,s,.35+p,.55)};
 function tag(e,id){const n=price(id),b=baseOf(id,mineAll());e.className='pr';e.innerHTML=(b>n?`<s>${b}</s>`:'')+STR+'<span></span>';e.lastChild.textContent=n}
@@ -315,15 +317,15 @@ function item({draw,name,on,own,id,cond,act}){const b=document.createElement('bu
   if(id&&!own){b.className='sale';const n=price(id),f=baseOf(id,mineAll());if(n<f){const u=document.createElement('i');u.textContent='−'+Math.round((1-n/f)*100)+'%';b.append(u)}}
   draw(b.firstChild);b.onclick=()=>{sound();act(b)};return b}
 const inkGood=id=>c=>{const x=c.getContext('2d');x.clearRect(0,0,260,260);SETS[id]?setPic(x,id,130,126,112):goodPic(x,id,130,GOODS[id].k==='m'?116:126,GOODS[id].k==='m'?113:104)};
-function shelf(){const now=Date.now(),g=$('sk');
+function shelf(){lentEnd();const now=Date.now(),g=$('sk');
   [...$('ct').children].forEach(b=>b.setAttribute('aria-pressed',b.value===TAB));
   const paidList=Object.keys(TAB==='t'?SETS:GOODS).filter(id=>TAB==='t'||GOODS[id].k===TAB).filter(id=>has(id)||onSale(id,now)).sort((a,b)=>!!itemOf(b).till-!!itemOf(a).till);
   const good=id=>{const i=SK.indexOf(skOf(id)),k=TAB,on=k==='m'?i===skin:k!=='t'&&LOOK[k]===id,own=k==='t'?full(id):has(id);
     return item({draw:inkGood(id),name:gn(id),id,own,on,act:b=>{if(k==='t'||!own)return buyOpen(id);equip(id);const n=[...g.children].find(x=>x.dataset.id===id);if(n){nudge(n,1.07);if(k==='m')roll(n.firstChild,shelfInk(n.firstChild,SK[i]),-150,900,0,true)}tick(700)}})};
-  const L1=paidList.map(id=>{const b=good(id);b.dataset.id=id;return b});
+  const L1=paidList.map(id=>{const b=good(id);b.dataset.id=id;if(lent(id)&&!has(id))b.children[2].textContent=t('Ertagacha sizda');return b});
   if(TAB==='m'){const h=document.createElement('h3');h.textContent=t('Bepul soqqalar');const fr=SK.map((s,i)=>[s,i]).filter(x=>!x[0].p).map(([s,i])=>{const o=open(s);return item({draw:c=>shelfInk(c,s)(0),name:t(s.n),own:o,on:i===skin,cond:o?'':s.w!=null?t('{n} g‘alaba',{n:s.w}):s.s!=null?t('{n} yulduz',{n:s.s}):t('{n} kun ketma-ket',{n:s.d}),act:b=>{if(!o)return void shake(b);pick(i);tick(700)}})});g.replaceChildren(...L1,h,...fr)}
   else if(TAB==='t')g.replaceChildren(...L1);
-  else g.replaceChildren(item({draw:c=>{const x=c.getContext('2d');if(TAB==='f'){fieldPic.x??=(()=>{const e=document.createElement('canvas');e.width=500;e.height=560;const y=e.getContext('2d');y.scale(.5,.5);ground(y,'d','h');return e})();x.save();x.translate(130,126);x.rotate(-.07);x.beginPath();x.roundRect(-90,-90,180,180,20);x.clip();x.drawImage(fieldPic.x,60,40,380,380,-90,-90,180,180);x.restore()}else marble(x,130,116,60,SK[skin],.4,.5)},name:t(NONE[TAB]),own:true,on:!has(LOOK[TAB]),act:()=>{LOOK[TAB]='';wearSave();tick(700)}}),...L1);
+  else g.replaceChildren(item({draw:c=>{const x=c.getContext('2d');if(TAB==='f'){fieldPic.x??=(()=>{const e=document.createElement('canvas');e.width=500;e.height=560;const y=e.getContext('2d');y.scale(.5,.5);ground(y,'d','h');return e})();x.save();x.translate(130,126);x.rotate(-.07);x.beginPath();x.roundRect(-90,-90,180,180,20);x.clip();x.drawImage(fieldPic.x,60,40,380,380,-90,-90,180,180);x.restore()}else marble(x,130,116,60,SK[skin],.4,.5)},name:t(NONE[TAB]),own:true,on:!has(LOOK[TAB])&&!lent(LOOK[TAB]),act:()=>{LOOK[TAB]='';wearSave();tick(700)}}),...L1);
   promo()}
 /* tepadagi ikkita taklif: bayram to‘plami (muddati bilan) va kun narxi */
 function promo(){const now=Date.now(),s=Object.keys(SETS).find(id=>SETS[id].till&&onSale(id,now)&&price(id)),d=deal(),B=$('bnr'),D=$('deal');B.hidden=!s;D.hidden=!d||!price(d)||has(d);
@@ -333,7 +335,7 @@ for(const k in KD){const b=document.createElement('button');b.value=k;b.onclick=
 function stat(){$('stat').replaceChildren(...[[P.plays,'partiya'],[P.wins,'g‘alaba'],[P.best,'eng uzun g‘alabalar seriyasi'],[P.top,'bitta otishda eng ko‘p']].map(([n,s])=>{const d=document.createElement('div');d.innerHTML='<b></b><span></span>';d.firstChild.textContent=n;d.lastChild.textContent=t(s);return d}))}
 function logo(p=0){const c=$('lg').getContext('2d');c.clearRect(0,0,75,75);marble(c,37,37,35,SK[skin],.3+p,.5,0)}
 async function api(path,b){const c=new AbortController(),z=setTimeout(()=>c.abort(),9000);try{const r=await fetch(API+path,{method:'POST',headers:{'content-type':'application/json'},signal:c.signal,body:JSON.stringify({d:TW.initData,l:L,have:P.old.map(i=>SK[i]?.p).filter(Boolean),...b})});return await r.json()}catch{return null}finally{clearTimeout(z)}}
-async function shopLoad(){if(!TW||!API)return;const r=await api('/shop');if(!Array.isArray(r?.own))return;SHOP=r;OWN=new Set(r.own);store.set('own',r.own);known=SK.map(open);for(const k in LOOK)if(LOOK[k]&&!has(LOOK[k]))LOOK[k]='';store.set('look',LOOK);
+async function shopLoad(){if(!TW||!API)return;const r=await api('/shop');if(!Array.isArray(r?.own))return;SHOP=r;OWN=new Set(r.own);store.set('own',r.own);known=SK.map(open);for(const k in LOOK)if(LOOK[k]&&!has(LOOK[k])&&!RENT[LOOK[k]])LOOK[k]='';store.set('look',LOOK);
   if(!known[skin])pick(0);else if(skin===0&&SK[want]?.p&&known[want]&&!shopLoad.did)pick(want);else shelf();shopLoad.did=true;buyUI()}
 /* ko‘rish oynasi: narsa haqiqiy maydonda, harakatda ko‘rinadi */
 function buyOpen(id){BI=id;GF=null;$('buy').hidden=false;$('bn').textContent=gn(id);buyUI();an($('buy').firstChild,[{transform:'translateY(40px) scale(.92)',opacity:0},{transform:'none',opacity:1}],380);$('bx').focus({preventScroll:true});log('see',id);
@@ -347,7 +349,7 @@ function buyUI(){if(!BI)return;const id=BI,b=$('bb'),o=full(id),n=price(id),f=ba
   $('bd').textContent=it.x[li()]+(part?' '+t('Sizda bori narxdan chiqarildi.'):'');$('bs').textContent=it.till&&onSale(id,Date.now())?t('Yana {n} kun, keyin sotuvdan olinadi',{n:daysLeft(id)}):!o&&n<f&&!SETS[id]?t('Faqat bugun shu narxda'):'';
   const buy=!o&&n;$('bp').hidden=!(buy&&n<f);if(buy&&n<f)$('bp').innerHTML=`<s>${f}</s> ${STR}<b>${n}</b> <i>−${Math.round((1-n/f)*100)}%</i>`;
   b.innerHTML=!buy||TW&&!SHOP.open?'':STR+'<span></span>';(b.lastChild||b).textContent=o?t('Tanlash'):!n?t('Hozir sotilmaydi'):!TW?t('{n} yulduz, Telegramda olish',{n}):SHOP.open?t('{n} yulduzga olish',{n}):t('Tez orada ochiladi');
-  b.classList.toggle('alt',!o&&(!n||!!TW&&!SHOP.open));$('bv').hidden=o||live();$('bv').textContent=tried(id)?t('Bugun sinab ko‘rdingiz'):t('Bepul sinash');$('bv').disabled=tried(id);$('bg').hidden=!gp||!!TW&&!SHOP.open;$('bg').innerHTML='<span></span> '+STR+gp;$('bg').firstChild.textContent=t('Sovg‘a');
+  b.classList.toggle('alt',!o&&(!n||!!TW&&!SHOP.open));$('bv').hidden=o||live();{const v=$('bv'),l=lent(id),w=worn(id),r=canRent(id);v.disabled=l?w:tried(id)&&!r;v.textContent=l?w?t('Yana {n} soat sizda',{n:Math.max(1,Math.ceil((RENT[id]-Date.now())/36e5))}):t('Tanlash'):!tried(id)?t('Bepul sinash'):r?t('Video ko‘rib, 1 kun ishlatish'):t('Bugun sinab ko‘rdingiz')}$('bg').hidden=!gp||!!TW&&!SHOP.open;$('bg').innerHTML='<span></span> '+STR+gp;$('bg').firstChild.textContent=t('Sovg‘a');
   $('bt').innerHTML='';if(!o&&n){const u=SHOP.terms;$('bt').append((SHOP.was?.some(x=>partsOf(id).includes(x)&&!has(x))?t('Faqat ko‘rinishi farq qiladi, kuchi bir xil. Buni oldin qaytargansiz, bu safar qaytarib bo‘lmaydi.'):t('Faqat ko‘rinishi farq qiladi, kuchi bir xil. Yoqmasa, {n} soat ichida botda /paysupport orqali qaytarasiz.',{n:SHOP.hours||2}))+' ');if(u&&TW){const e=document.createElement('a');e.href=u;e.textContent=t('Sotib olsangiz, shartlarga rozisiz.');e.onclick=q=>{q.preventDefault();TW.openLink(u+'?l='+L)};$('bt').append(e)}}}
 const toTg=id=>window.open('https://t.me/'+(BOT||'soqqagamesbot/play')+'?startapp=shop-'+id+(L==='uz'?'':'_'+L),'_blank','noopener'),nap=ms=>new Promise(z=>setTimeout(z,ms));
 /* to‘lov: gift bo‘lsa, narsa odamning o‘ziga emas, do‘stiga ochiladigan sovg‘a bo‘ladi */
@@ -360,8 +362,26 @@ async function pay(b,gift){const id=BI;if(!id||b.dataset.w)return;if(!TW)return 
     if(full(id)){log('paid');equip(id);if(BI===id)buyClose();chime(true);toast(t('{x} endi sizniki!',{x:gn(id)}))}else toast(t('To‘lov qabul qilindi. Bir-ikki daqiqada ochiladi.'));back()})}
 $('bb').onclick=e=>{e.preventDefault();sound();if(GF)return GF();if(BI&&full(BI)){equip(BI);buyClose();toast(t('Tanlandi'));return}if(BI&&price(BI))pay($('bb'),false)};
 $('bg').onclick=()=>{sound();pay($('bg'),true)};
+/* ---------- reklama (AdsGram) ----------
+   config.js dagi SOQQA_ADS bo‘sh tursa, hech narsa yuklanmaydi va ko‘rinmaydi. Ikki xil:
+   video: odam o‘zi xohlab ko‘radi va do‘kondagi bitta narsani bir kunga oladi (har narsa haftada bir marta);
+   ekran: bot bilan har 3-o‘yindan keyin. Yangi odamda, do‘st bilan o‘yinda va narsa sotib olgan odamda chiqmaydi.
+   Reklama uchun otish, ochko yoki boshqa ustunlik berilmaydi */
+const ADS=TW?.initData&&window.SOQQA_ADS||{},WEEK=6048e5;let adj=null,adAt=0;
+const worn=id=>GOODS[id]&&(GOODS[id].k==='m'?SK[skin].p===id:LOOK[GOODS[id].k]===id),canRent=id=>!!ADS.video&&!!GOODS[id]&&!has(id)&&!live()&&!!price(id)&&Date.now()>(RENT[id]||0)+WEEK-864e5;
+function adLoad(){return adj||=new Promise((ok,no)=>{const e=document.createElement('script');e.async=true;e.src='https://sad.adsgram.ai/js/sad.min.js';e.onload=()=>window.Adsgram?ok(window.Adsgram):no();e.onerror=()=>{adj=null;e.remove();no()};document.head.append(e)})}
+/* true: ko‘rildi, false: yarmida yopildi, null: reklama yo‘q yoki {ms} ichida ochilmadi */
+async function adShow(id,ms){const t0=Date.now();let c;try{c=(await Promise.race([adLoad(),nap(ms).then(()=>{throw 0})])).init({blockId:String(id),...(ADS.sinov?{debug:true}:{})})}catch{return null}
+  return new Promise(z=>{let on=false;const go=()=>{on=true;adAt=Date.now()};c.addEventListener('onStart',go);const end=v=>{clearTimeout(h);c.removeEventListener('onStart',go);z(v)},h=setTimeout(()=>{if(!on){try{c.destroy()}catch{}end(null)}},Math.max(500,ms-(Date.now()-t0)));c.show().then(()=>end(true),()=>end(on?false:null))})}
+async function rent(id,b){if(!canRent(id)||b.dataset.w)return;sound();b.dataset.w=1;b.disabled=true;b.textContent=t('Tayyorlanmoqda…');const r=await adShow(ADS.video,9000);delete b.dataset.w;b.disabled=false;b.textContent=t('Video ko‘rib, 1 kun ishlatish');
+  if(!r){toast(r===null?t('Hozir video yo‘q. Birozdan keyin urinib ko‘ring.'):t('Video oxirigacha ko‘rilmadi.'));if(BI===id)buyUI();return}
+  log('video',id);RENT[id]=Date.now()+864e5;equip(id);store.set('rent',RENT);known=SK.map(open);shelf();if(BI===id)buyClose();chime(true);toast(t('{x} ertagacha sizda!',{x:gn(id)}));if(!$('end').hidden&&G.opp!=='net')fresh()}
+/* muddati tugagan narsa yechiladi */
+function lentEnd(){for(const id in RENT){if(lent(id)||has(id))continue;if(Date.now()>RENT[id]+WEEK){delete RENT[id];store.set('rent',RENT);continue}if(!worn(id))continue;const k=GOODS[id].k;if(k==='m'){const i=store.get('skin0',0);skin=SK[i]&&open(SK[i])?i:0;store.set('skin',skin);known=SK.map(open)}else LOOK[k]='';store.set('look',LOOK);cloud();base=null;setTimeout(()=>{logo();toast(t('«{x}» bir kuni tugadi. Yoqqan bo‘lsa, do‘konda bor.',{x:gn(id)}))},900)}}
+/* to‘liq ekranli reklama: o‘yindan keyingi tugma bosilganda. f: tugmaning asl ishi */
+const gap=f=>async()=>{const n=store.get('adn',0);if(!ADS.ekran||n<3||P.plays<=5||OWN.size||Date.now()-adAt<12e4)return f();const k=tok,e=$('eb');if(e.inert)return;e.inert=true;const r=await adShow(ADS.ekran,3500);e.inert=false;if(r!==null){store.set('adn',0);log('ad')}if(k===tok)f()};
 /* sinash: bot bilan bitta o‘yin, har narsani kuniga bir marta */
-$('bv').onclick=()=>{const id=BI;if(!id||tried(id))return;sound();const q=store.get('try',{});store.set('try',{d:day(),l:[...(q.d===day()?q.l:[]),id]});log('try',id);buyClose();view('oyin');cfg.opp='bot';sync();const g=newGame(cfg.mode,'bot',rnd6(),0,cfg.map);g.try=id;start(g);toast(t('{x}: bitta o‘yin bepul sinov',{x:gn(id)}))};
+$('bv').onclick=()=>{const id=BI;if(!id)return;if(lent(id)){sound();equip(id);buyClose();return toast(t('Tanlandi'))}if(tried(id))return rent(id,$('bv'));sound();const q=store.get('try',{});store.set('try',{d:day(),l:[...(q.d===day()?q.l:[]),id]});log('try',id);buyClose();view('oyin');cfg.opp='bot';sync();const g=newGame(cfg.mode,'bot',rnd6(),0,cfg.map);g.try=id;start(g);toast(t('{x}: bitta o‘yin bepul sinov',{x:gn(id)}))};
 /* do‘st yuborgan sovg‘a */
 async function giftOpen(code){if(!TW){window.open('https://t.me/'+(BOT||'soqqagamesbot/play')+'?startapp=s-'+code,'_blank','noopener');return}const r=await api('/claim',{code});view('kolleksiya');if(!r||r.error&&!r.id)return toast(!r?t('Ulanib bo‘lmadi. Birozdan keyin urinib ko‘ring.'):r.error==='taken'?t('Bu sovg‘ani boshqa odam ochib bo‘lgan'):t('Sovg‘a topilmadi yoki qaytarib olingan'));
   if(r.error==='self')return toast(r.open?t('Bu siz tayyorlagan sovg‘a. Uni do‘stingizga yuboring.'):t('Do‘stingiz bu sovg‘ani ochgan'));if(r.error==='own')return toast(t('Bu sizda bor. Sovg‘ani boshqa do‘stingizga uzatishingiz mumkin.'));
@@ -465,7 +485,7 @@ $('lang').onchange=e=>{L=e.target.value;store.set('lang',L);tongue();if(G){hud()
 /* ---------- boshlash ---------- */
 const go2=()=>VW.includes(location.hash.slice(1))?view(location.hash.slice(1)):openLink(location.hash)&&view('oyin');
 addEventListener('hashchange',go2);
-const boot=d=>{log('open');setTimeout(flush,1200);const s=d&&d.g;if(s&&Array.isArray(s.bs)&&s.map&&s.opp!=='net'&&!s.over&&shooter(s)){Object.assign(cfg,d.c);TT=d.tt;sync();soloText();tourUI();start(s)}else{sync();const sp=TW?.initDataUnsafe?.start_param||'';if(!openLink(sp||location.hash))fresh();back();if(store.get('dl',0)!==day())$('nk').hidden=false;const g=/^shop(?:-([a-z-]+))?(?:_(?:ru|en))?$/.exec(sp),q=/(?:^|#)s-([0-9a-f]{12})/.exec(sp||location.hash);if(g){view('kolleksiya');if(g[1]&&itemOf(g[1]))buyOpen(g[1])}if(q)giftOpen(q[1])}};
+const boot=d=>{log('open');setTimeout(flush,1200);lentEnd();if(ADS.video||ADS.ekran)setTimeout(()=>adLoad().catch(()=>{}),4000);const s=d&&d.g;if(s&&Array.isArray(s.bs)&&s.map&&s.opp!=='net'&&!s.over&&shooter(s)){Object.assign(cfg,d.c);TT=d.tt;sync();soloText();tourUI();start(s)}else{sync();const sp=TW?.initDataUnsafe?.start_param||'';if(!openLink(sp||location.hash))fresh();back();if(store.get('dl',0)!==day())$('nk').hidden=false;const g=/^shop(?:-([a-z-]+))?(?:_(?:ru|en))?$/.exec(sp),q=/(?:^|#)s-([0-9a-f]{12})/.exec(sp||location.hash);if(g){view('kolleksiya');if(g[1]&&itemOf(g[1]))buyOpen(g[1])}if(q)giftOpen(q[1])}};
 if(TW)try{TW.ready();TW.expand();if(TW.isVersionAtLeast('7.7'))TW.disableVerticalSwipes()}catch{}
 tongue();snd();logo();view(VW.includes(location.hash.slice(1))?location.hash.slice(1):'oyin');cloudLoad();shopLoad();addEventListener('resize',align);TW?.onEvent?.('viewportChanged',align);
 roll($('lg'),logo,-46,1100,150);const sz=new ResizeObserver(size);sz.observe(cv);let nwd=0;new ResizeObserver(()=>{const w=document.querySelector('nav').clientWidth;if(w!==nwd){if(nwd)ball(false);nwd=w}align()}).observe(document.querySelector('nav'));let sw=0;const sc=new ResizeObserver(()=>{const w=$('r1').clientWidth;if(w&&w!==sw){sw=w;scenes()}});sc.observe($('r1'));

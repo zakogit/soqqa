@@ -5,7 +5,7 @@ import { hex, hmac, tg, user } from './tg.js';
 
 const DAY = 864e5, TZ = 18e6, dayOf = t => Math.floor((t + TZ) / DAY), hourOf = t => Math.floor(((t + TZ) % DAY) / 36e5);
 /* o‘yindan keladigan hodisalar. STEP dagilar bo‘yicha nechta odam qilgani ham sanaladi */
-const NAMES = new Set(['open', 'play', 'win', 'shop', 'see', 'try', 'buy', 'gift', 'share', 'friend', 'claimed', 'group']), STEP = new Set(['open', 'play', 'shop', 'see', 'try', 'buy', 'friend', 'paid']);
+const NAMES = new Set(['open', 'play', 'win', 'shop', 'see', 'try', 'buy', 'gift', 'share', 'friend', 'claimed', 'group', 'video', 'ad']), STEP = new Set(['open', 'play', 'shop', 'see', 'try', 'buy', 'friend', 'paid']);
 
 export class Stats {
   constructor(ctx, env) {
@@ -55,7 +55,7 @@ export class Stats {
       live: { on: this.one('SELECT COUNT(*) FROM usr WHERE last > ?', now - 3e5), ...sum(D, D) }, total: { ppl: this.one('SELECT COUNT(*) FROM usr'), stars: this.one('SELECT SUM(stars) FROM sale WHERE back = 0') },
       ret: { d1: ret(1), d7: ret(7) }, room: { open: cnt('m.open', a, D), start: cnt('m.start', a, D), end: cnt('m.end', a, D), tech: cnt('m.tech', a, D) },
       shop: { shop: ppl('shop', a, D), see: ppl('see', a, D), try: ppl('try', a, D), buy: ppl('buy', a, D), paid: ppl('paid', a, D) }, items: Object.entries(it).map(([id, x]) => ({ id, name: G.itemOf(id)?.n[0] || id, see: 0, try: 0, sold: 0, stars: 0, ...x })),
-      play: by('play'), hour: by('h'), lang: Object.fromEntries(all("SELECT lang v, COUNT(*) n FROM usr WHERE u IN (SELECT u FROM act WHERE k = 'open' AND day >= ?) GROUP BY lang", a).map(r => [r.v, r.n])), src: Object.fromEntries(all('SELECT src v, COUNT(*) n FROM usr WHERE first >= ? GROUP BY src', a).map(r => [r.v, r.n])),
+      ads: { video: cnt('video', a, D), ekran: cnt('ad', a, D) }, play: by('play'), hour: by('h'), lang: Object.fromEntries(all("SELECT lang v, COUNT(*) n FROM usr WHERE u IN (SELECT u FROM act WHERE k = 'open' AND day >= ?) GROUP BY lang", a).map(r => [r.v, r.n])), src: Object.fromEntries(all('SELECT src v, COUNT(*) n FROM usr WHERE first >= ? GROUP BY src', a).map(r => [r.v, r.n])),
       last: all('SELECT at, id, stars, gift, back, name FROM sale ORDER BY at DESC LIMIT 15').map(r => ({ ...r, item: G.itemOf(r.id)?.n[0] || r.id })), refunds: this.one('SELECT COUNT(*) FROM sale WHERE back = 1 AND day BETWEEN ? AND ?', a, D),
     };
   }
