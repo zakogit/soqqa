@@ -2,7 +2,7 @@
 <html lang="uz">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Soqqa</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=Unbounded:wght@700;900&display=swap" rel="stylesheet">
@@ -20,22 +20,21 @@ if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('
 </script>
 <style>
 /* Hovli kuni: firuza koshin, supurilgan tuproq, quyosh sarig‘i. Bitta palitra, ikki mavzuda ham bir xil. */
-:root{--sky:#1fb0aa;--deep:#0a3a43;--earth:#e0a462;--sun:#ffd12e;--ink:#07262d;--mist:#c9efec}
+:root{--sky:#1fb0aa;--deep:#0a3a43;--earth:#e0a462;--sun:#ffd12e;--ink:#07262d;--mist:#c9efec;--vh:var(--tg-viewport-stable-height,100svh);--sb:max(env(safe-area-inset-bottom,0px),var(--tg-safe-area-inset-bottom,0px))}
 *{box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth;scroll-padding-top:16px}
 body{margin:0;color-scheme:light;background:var(--sky);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:Unbounded,Rubik,sans-serif;font-weight:900;line-height:1.08;margin:0;text-wrap:balance}
 h2{font-size:clamp(28px,4.4vw,46px)}h3{font-size:20px;font-weight:700}
 p{margin:0}a{color:inherit}button,input,select{font:inherit;color:inherit}button{cursor:pointer}
 [hidden]{display:none!important}
 :focus-visible{outline:3px solid var(--sun);outline-offset:2px}
-.band{padding-block:clamp(36px,6vw,76px);padding-inline:max(16px,calc((100vw - 1180px)/2))}
+.band{padding-block:clamp(18px,4vw,56px) clamp(28px,5vw,64px);padding-inline:max(16px,calc((100vw - 1180px)/2))}
 .band>p{margin-top:10px;max-width:62ch}
 .btn{min-height:48px;border:0;border-radius:14px;padding:10px 20px;font-weight:700;background:var(--sun);color:var(--ink);box-shadow:0 4px 0 #b98a00}
 .btn:active{transform:translateY(3px);box-shadow:0 1px 0 #b98a00}
 .btn.alt{background:var(--mist);box-shadow:0 4px 0 #7fbdb9}
 .btn.dk{background:var(--ink);color:#fff;box-shadow:0 4px 0 #00000055}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -43,27 +42,48 @@ p{margin:0}a{color:inherit}button,input,select{font:inherit;color:inherit}button
 header{display:flex;align-items:center;gap:10px;padding:10px max(16px,calc((100vw - 1180px)/2))}
 .logo{display:flex;align-items:center;font:900 26px/1 Unbounded,Rubik,sans-serif;text-decoration:none;letter-spacing:-.02em}
 .logo,.logo canvas{flex:none}.logo canvas{width:25px;height:25px;margin:2px 1px 0}
-nav{display:flex;gap:2px;margin-left:auto}
-nav a{padding:12px 10px;text-decoration:none;font-weight:500;border-radius:10px;white-space:nowrap}
+/* Bo‘limlar: telefonda pastki tab bar, kompyuterda yuqoridagi menyu */
+nav{display:flex;gap:4px;margin-left:auto}
+nav a{position:relative;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;text-decoration:none;font-weight:500;border-radius:22px;white-space:nowrap}
 nav a:hover{background:#ffffff40}
+nav a[aria-current]{background:var(--deep);color:#fff}
+nav svg{display:none;width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav i{font:700 13px/20px Rubik,sans-serif;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#e8513a;color:#fff;text-align:center}
+nav i:empty{min-width:12px;width:12px;height:12px;padding:0}
+body[data-v=bugun]{background:var(--sun)}body[data-v=yol]{background:var(--earth)}body[data-v=qoidalar]{background:var(--mist)}body[data-v=kolleksiya]{background:var(--deep)}
+body[data-v=kolleksiya] header{color:#fff}body[data-v=kolleksiya] nav a[aria-current]{background:var(--sun);color:var(--ink)}body[data-v=kolleksiya] :is(#lang,#snd){background:#ffffff26}
 #lang{height:44px;border:0;border-radius:22px;background:var(--deep);color:#fff;padding:0 6px 0 14px;width:76px;flex:none;font-weight:700}
 #lang option{color:#000}
 #snd{width:44px;height:44px;border:0;border-radius:50%;background:var(--deep);display:grid;place-items:center;flex:none}
 #snd svg{width:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #snd[aria-pressed=false] .on{display:none}#snd[aria-pressed=true] .off{display:none}
-@media(max-width:700px){nav a:nth-child(n+3){display:none}}
-@media(max-width:520px){nav a{padding:12px 6px}nav a:first-child{display:none}}
-@media(max-width:430px){nav{visibility:hidden;width:0}}
+@media(max-width:860px){
+body{padding-bottom:calc(62px + var(--sb))}
+header{padding:calc(6px + max(env(safe-area-inset-top,0px),var(--tg-content-safe-area-inset-top,0px))) 12px 6px}
+#lang{margin-left:auto}
+nav{position:fixed;inset:auto 0 0;z-index:6;margin:0;gap:0;background:var(--ink);padding:0 4px var(--sb);display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+nav a,nav a:hover,nav a[aria-current],body[data-v=kolleksiya] nav a[aria-current]{background:none;color:#a9d8d4;flex-direction:column;justify-content:center;gap:2px;min-height:62px;padding:0;font-size:12.5px;line-height:1.1;border-radius:14px}
+nav svg{display:block;width:52px;height:28px;padding:2px 0;border-radius:14px}
+nav a[aria-current],body[data-v=kolleksiya] nav a[aria-current]{color:#fff;font-weight:700}
+nav a[aria-current] svg{background:var(--sun);color:var(--ink)}
+nav i{position:absolute;top:4px;left:calc(50% + 12px);box-shadow:0 0 0 2px var(--ink)}
+}
 </style>
 <header>
   <a class="logo" href="#oyin" aria-label="Soqqa">S<canvas id="lg" width="75" height="75"></canvas>qqa</a>
-  <nav><a href="#bugun" data-t>Bugun</a><a href="#yol" data-t>Mahalla yo‘li</a><a href="#qoidalar" data-t>Qoidalar</a><a href="#kolleksiya" data-t>Kolleksiya</a></nav>
+  <nav>
+    <a href="#oyin"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.5 16.5C8 9.5 13 7 18.5 7.5 16 14.5 11 17 5.5 16.5z"/></svg><span data-t>O‘yin</span></a>
+    <a href="#bugun"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="4"/><path d="M8.5 3v4m7-4v4M8.5 14l2.5 2.5 4.5-5"/></svg><span data-t>Bugun</span><i id="nb" hidden></i></a>
+    <a href="#yol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21c9 0 12-2 12-5s-10-2-10-5.5S10 6 13 6"/><path d="M14 9V3l6 2-6 2.5"/></svg><span data-t>Yo‘l</span></a>
+    <a href="#kolleksiya"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4.5"/><circle cx="7" cy="16.5" r="4.5"/><circle cx="17" cy="16.5" r="4.5"/></svg><span data-t>Soqqalar</span><i id="nk" hidden></i></a>
+    <a href="#qoidalar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 5v13.5c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5V20"/></svg><span data-t>Qoidalar</span></a>
+  </nav>
   <select id="lang" aria-label="Til / Язык / Language"><option value="uz">UZ</option><option value="ru">RU</option><option value="en">EN</option></select>
   <button id="snd" aria-pressed="true" aria-label="Ovoz"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a9 9 0 0 1 0 12"/><path class="off" d="m17 9 5 6m0-6-5 6"/></svg></button>
 </header>
 
 <style>
-#oyin{display:grid;grid-template-columns:minmax(0,max(340px,calc((100svh - 252px)*.893))) 344px;gap:28px;align-items:start;justify-content:center;padding:4px max(16px,calc((100vw - 1120px)/2)) 40px}
+#oyin{display:grid;grid-template-columns:minmax(0,max(340px,calc((100svh - 270px)*.893))) 344px;gap:28px;align-items:start;justify-content:center;padding:4px max(16px,calc((100vw - 1120px)/2)) 40px}
 .yard{width:100%;margin-inline:auto;user-select:none;-webkit-user-select:none}
 .hud{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px}
 .pl{background:var(--deep);color:#fff;border-radius:14px;padding:7px 12px;border:3px solid var(--deep);display:flex;flex-wrap:wrap;gap:2px 10px;align-items:center;justify-content:space-between}
@@ -110,7 +130,29 @@ legend{padding:0;margin-bottom:6px;font-weight:500;color:#a9d8d4}
 .net ol{margin:0;padding-left:22px;display:grid;gap:4px}
 .warm{color:#ffe79a!important}.warm:empty{display:none}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;border:3px solid var(--sun);border-radius:16px;padding:12px 20px;font-weight:500;width:max-content;max-width:calc(100vw - 32px);text-align:center;z-index:9}
-@media(max-width:860px){#oyin{grid-template-columns:minmax(0,1fr);padding-inline:12px;gap:16px}.yard{width:min(100%,560px)}aside{width:min(100%,560px);margin-inline:auto}.dial div{width:86px}}
+.bar,.sh{display:none}
+#shade{position:fixed;inset:0;z-index:7;background:#07262db3}
+@media(max-width:860px){
+#oyin{grid-template-columns:minmax(0,1fr);padding:2px 12px 8px;gap:0}
+.yard{width:min(100%,560px)}
+.hud{gap:8px}.pl{padding:4px 10px;min-height:42px;font-size:15px}.pl{flex-wrap:nowrap}.pips{gap:3px;flex:none}.pips i{width:min(12px,3vw);height:min(12px,3vw)}
+.field{width:min(100% - 8px,max(252px,(var(--vh) - 316px - var(--sb))*.893));margin-inline:auto}
+.ctl{min-height:70px;margin-top:16px;gap:12px}
+#dial{width:68px;height:68px}.dial div{width:86px;font-size:15px}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) 48px;gap:8px;margin-top:8px}
+.bar button{min-height:48px;border:0;border-radius:14px;background:var(--deep);color:#fff;font-weight:500;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 14px}
+.bar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;text-align:left}
+.bar svg{width:22px;height:22px;flex:none;fill:none;stroke:var(--sun);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.bar #rg{padding:0}
+aside{position:fixed;inset:auto 0 0;z-index:8;width:min(100%,560px);margin-inline:auto;border-radius:22px 22px 0 0;padding:12px 16px calc(16px + var(--sb));gap:14px;max-height:calc(var(--vh)*.9);overflow:auto;overscroll-behavior:contain;transform:translateY(102%);visibility:hidden;transition:transform .24s cubic-bezier(.2,.8,.2,1),visibility .24s}
+aside.open{transform:none;visibility:visible}
+aside h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.sh{display:flex;align-items:center;justify-content:space-between;font:700 19px/1.2 Unbounded,Rubik,sans-serif}
+.sh button{width:44px;height:44px;border:0;border-radius:50%;background:#ffffff1f;display:grid;place-items:center}
+.sh svg{width:20px;stroke:#fff;stroke-width:2.5;stroke-linecap:round}
+#ng{position:sticky;bottom:4px;z-index:1}
+#toast{bottom:calc(76px + var(--sb))}
+}
 </style>
 <main id="oyin">
   <section class="yard" id="yard">
@@ -127,8 +169,13 @@ legend{padding:0;margin-bottom:6px;font-weight:500;color:#a9d8d4}
       <label class="pos" id="posw"><span data-t>Turish joyi</span><input type="range" id="pos" min="-48" max="48" value="0"></label>
       <div class="dial"><div><span data-t>Zarba nuqtasi</span><small id="spt"></small></div><canvas id="dial" width="264" height="264" tabindex="0" role="slider" aria-valuemin="-3" aria-valuemax="3" aria-valuenow="0" aria-label="Zarba nuqtasi"></canvas></div>
     </div>
+    <div class="bar">
+      <button id="setb" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/></svg><span id="sett"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button>
+      <button id="rg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3L20 9.3M20 4v5.3h-5.3"/></svg></button>
+    </div>
   </section>
-  <aside>
+  <aside id="set">
+    <div class="sh"><span data-t>O‘yinni tanlash</span><button id="sx"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button></div>
     <h1 data-t>Mahalladagi o‘yin, endi telefonda</h1>
     <fieldset><legend data-t>Kim bilan</legend><div class="seg">
       <label><input type="radio" name="opp" id="oy" value="yol"><span data-t>Mahalla yo‘li</span></label>
@@ -172,6 +219,7 @@ legend{padding:0;margin-bottom:6px;font-weight:500;color:#a9d8d4}
     </div>
     <button class="btn" id="ng" data-t data-for="yol bot two solo link net">Yangi o‘yin</button>
   </aside>
+  <div id="shade" hidden></div>
 </main>
 
 <style>
@@ -185,7 +233,7 @@ legend{padding:0;margin-bottom:6px;font-weight:500;color:#a9d8d4}
 #tasks u{grid-column:1/-1;height:12px;border-radius:9px;background:#e7ecec;overflow:hidden;text-decoration:none}
 #tasks u i{display:block;height:100%;background:var(--sky)}
 #tasks li.ok{background:var(--ink);color:#fff}#tasks li.ok u i{background:var(--sun)}
-@media(max-width:760px){#bugun{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){#bugun{grid-template-columns:minmax(0,1fr)}.run{margin:12px 0 10px}#days{margin-bottom:16px}}
 </style>
 <section class="band" id="bugun">
   <div><h2 data-t>Bugungi uch topshiriq</h2>
@@ -207,7 +255,7 @@ legend{padding:0;margin-bottom:6px;font-weight:500;color:#a9d8d4}
 #yolg .now{border-color:var(--ink);background:var(--sun)}
 #yolg [aria-disabled=true]{background:#fff8ec66;cursor:default}#yolg [aria-disabled=true] canvas{opacity:.4}
 @media(max-width:1000px){#yolg{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:560px){#yolg{gap:22px 10px}#yolg button{grid-template-columns:46px minmax(0,1fr);gap:0 8px;padding:9px 8px}#yolg canvas{width:46px;height:46px}#yolg b{font-size:15px}#yolg span{font-size:13px}#yolg svg{width:16px}}
+@media(max-width:560px){#yolg{gap:18px 10px;margin-top:18px}#yolg button{grid-template-columns:46px minmax(0,1fr);gap:0 8px;padding:9px 8px}#yolg canvas{width:46px;height:46px}#yolg b{font-size:15px}#yolg span{font-size:13px}#yolg svg{width:16px}}
 </style>
 <section class="band" id="yol">
   <h2 data-t>Mahalla yo‘li</h2>
@@ -222,13 +270,17 @@ legend{padding:0;margin-bottom:6px;font-weight:500;color:#a9d8d4}
 .rules h3{font-size:26px;font-weight:900}
 .rules ol{margin:12px 0 0;padding-left:22px;display:grid;gap:8px;max-width:52ch}
 .rules li::marker{font-weight:700}
+.rt{display:none}
+@media(max-width:720px){.rt{display:grid;grid-template-columns:repeat(4,auto);gap:6px;margin-top:16px}.rt button{min-height:46px;border:0;border-radius:12px;background:#07262d1a;padding:4px 6px;font-weight:500;font-size:15px;line-height:1.1}.rt [aria-pressed=true]{background:var(--ink);color:#fff;font-weight:700}
+.rules{margin-top:18px!important}.rules article:not(.on){display:none}}
 .vow{margin-top:36px!important;max-width:none!important;background:var(--ink);color:#fff;border-radius:20px;padding:20px 24px;font-size:19px;font-weight:500;text-wrap:balance}
 @media(max-width:720px){.rules{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="band" id="qoidalar">
   <h2 data-t>Uch o‘yin, bitta harakat</h2>
+  <div class="rt"><button data-t>Doira</button><button data-t>Chuqurcha</button><button data-t>Oshiq</button><button data-t>Zarba</button></div>
   <div class="rules">
-    <article><canvas id="r1" aria-hidden="true"></canvas><h3 data-t>Doira</h3><ol>
+    <article class="on"><canvas id="r1" aria-hidden="true"></canvas><h3 data-t>Doira</h3><ol>
       <li data-t>Doirada 9 ta soqqa turadi. Chiziqdan otib, ularni tashqariga urib chiqarasiz.</li>
       <li data-t>Urib chiqarsangiz, yana otasiz. Soqqangiz doirada qolgan bo‘lsa, turgan joyidan.</li>
       <li data-t>Bir navbatda ko‘pi bilan 3 marta otiladi. Birinchi bo‘lib 5 ta chiqargan yutadi.</li></ol></article>
@@ -263,7 +315,7 @@ legend{padding:0;margin-bottom:6px;font-weight:500;color:#a9d8d4}
 #stat b{display:block;font:900 clamp(30px,5vw,48px)/1 Unbounded,Rubik,sans-serif;color:var(--sun)}
 #stat span{color:#c5e6e3;line-height:1.25;display:block;margin-top:6px}
 @media(max-width:900px){#sk{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-width:560px){#sk{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#stat{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){#sk{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:18px}#sk button{padding:8px 4px 9px}#sk canvas{width:62px}#sk b{font-size:15px}#sk span{font-size:13px}#stat{gap:10px;margin-top:22px}#stat b{font-size:26px}#stat span{font-size:13px}}
 </style>
 <section class="band" id="kolleksiya">
   <h2 data-t>Cho‘ntakdagi soqqalar</h2>

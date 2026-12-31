@@ -1,6 +1,6 @@
 /* Tarjimalar: o‘zbekcha matn -> [ruscha, inglizcha]. Yo‘q matn o‘zbekcha qoladi. */
 const TR={
-'Bugun':['Сегодня','Today'],'Mahalla yo‘li':['Путь махалли','Street road'],'Qoidalar':['Правила','Rules'],'Kolleksiya':['Коллекция','Collection'],
+'Bugun':['Сегодня','Today'],'O‘yin':['Игра','Play'],'Yo‘l':['Путь','Road'],'Soqqalar':['Шарики','Marbles'],'Zarba':['Удар','Strike'],'O‘yinni tanlash':['Выбор игры','Choose a game'],'Yopish':['Закрыть','Close'],'Ikki kishi':['Вдвоём','Two players'],'Turnir':['Турнир','Tournament'],'Mahalla yo‘li':['Путь махалли','Street road'],'Qoidalar':['Правила','Rules'],'Kolleksiya':['Коллекция','Collection'],
 'Turish joyi':['Место броска','Where you stand'],'Zarba nuqtasi':['Точка удара','Strike point'],
 'Mahalladagi o‘yin, endi telefonda':['Игра нашего двора теперь в телефоне','The street game, now on your phone'],
 'Kim bilan':['С кем играть','Play with'],'Bot':['Бот','Bot'],'Ikki kishi, bitta telefon':['Вдвоём на одном телефоне','Two players, one phone'],'Turnir, 3–8 kishi':['Турнир, 3–8 человек','Tournament, 3–8 people'],'5 otish chaqirig‘i':['Вызов: 5 бросков','5-shot challenge'],'Havola orqali 1v1':['1 на 1 по ссылке','1v1 by link'],'Onlayn xona':['Онлайн-комната','Online room'],
