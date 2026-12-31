@@ -42,7 +42,7 @@ const VC={oyin:'#1fb0aa',bugun:'#ffd12e',yol:'#e0a462',kolleksiya:'#0a3a43',qoid
 function view(v){const ch=document.body.dataset.v!==v;document.body.dataset.v=v;for(const i of VW)$(i).hidden=i!==v;
   const col=VC[v];document.querySelector('meta[name=theme-color]')?.setAttribute('content',col);if(TW)try{if(TW.isVersionAtLeast('6.1')){TW.setHeaderColor(col);TW.setBackgroundColor(col)}if(TW.isVersionAtLeast('7.10'))TW.setBottomBarColor('#07262d')}catch{}
   tabs.forEach(e=>e.hash==='#'+v?e.setAttribute('aria-current','page'):e.removeAttribute('aria-current'));sheet(false);if(!ch)return;scrollTo(0,0);ball(true);arrive(v);
-  if(v==='oyin'){align();size();kick()}if(v==='kolleksiya'){$('nk').hidden=true;store.set('dl',day())}
+  if(v==='oyin'){align();size();kick()}if(v==='kolleksiya'){log('shop');$('nk').hidden=true;store.set('dl',day())}
   if(v==='yol'){const e=$('yolg').querySelector('.now');if(e&&e.getBoundingClientRect().bottom>innerHeight-80)e.scrollIntoView({block:'center'})}}
 for(const e of[...tabs,document.querySelector('.logo')])e.onclick=q=>{q.preventDefault();sound();if(e.className==='logo')roll($('lg'),logo,-80,900,0,true);view(e.hash.slice(1))};
 /* telefonda sozlamalar pastdan chiqadigan varaqda */
@@ -157,7 +157,7 @@ const GAP={d:4,c:8,o:4};
 function finish(){
   const me=side(),duel=G.opp==='bot'||G.opp==='net',won=duel&&G.win===me,score=t('Hisob {a}:{b}.',{a:G.sc[me],b:G.sc[1-me]});
   if(G.watch){cfg.goal=G.sc[0];const s=G.sc[0];return card({h:t('{x}: {n} ochko',{x:G.watch,n:s}),d:t('Endi siz o‘ting.'),b:[[t('O‘ynash'),fresh]]})}
-  P.plays++;log('play');if(duel){if(won){P.wins++;P.row++;P.best=Math.max(P.best,P.row)}else P.row=0}
+  P.plays++;{const w=G.mode+'.'+(G.st!=null?'yol':G.tour?'tour':G.opp);if(G.opp!=='net')log('play',w);else window.SOQQA_LOG?.('play');if(won)log('win',w)}if(duel){if(won){P.wins++;P.row++;P.best=Math.max(P.best,P.row)}else P.row=0}
   let st=null;if(G.st!=null&&won){const d=G.sc[0]-G.sc[1],k=GAP[G.mode];st=d>=k?3:d>=k/2?2:1;P.stars[G.st]=Math.max(P.stars[G.st]||0,st)}
   save();bump('play');if(won){bump('win');if(G.map!=='h')bump('map'+G.map);if(G.mode==='o')bump('osh');if(G.gone==null&&G.sc[me]-G.sc[1-me]>=3)bump('dry')}
   const nw=unlock(),extra=nw>=0?' '+t('Yangi soqqa: {x}',{x:skn(SK[nw])})+'.':'',take=nw>=0?[[t('Shu soqqani olish'),()=>{pick(nw);fresh()}]]:[];stat();
@@ -182,7 +182,11 @@ async function sendPost(q,v,link){if(q.dataset.w)return;q.dataset.w=1;const o=q.
     shareBad=plain;TW.shareMessage(j.id,ok=>{if(ok){shareBad=null;allow()}back(ok?t('Yuborildi'):'')})}catch{plain()}}
 function sender(q,u){q.target='_blank';q.rel='noopener';q.href=u().link;q.onclick=e=>{log('share');const v=u();q.href=v.link;if(!TW)return;e.preventDefault();rich()?sendPost(q,v,v.link):TW.openTelegramLink(v.link)}}
 const sends=(label,k,v)=>[[label,()=>{},()=>{const x=v();return{...x,link:tme(k,x)}}],[t('Nusxalash'),q=>share(q,t(k,v()))]];
-const log=k=>window.SOQQA_LOG?.(k);
+/* egasining dashboardi uchun hisob: nima bosilgani yuboriladi, ism va xabarlar yuborilmaydi. 30 soniyada bir marta, to‘plab */
+const EQ=[],cameBy=(s=>/^r[dco]-/.test(s)?'dost':/^s-/.test(s)?'sovga':/^g\d/.test(s)?'chaqiriq':/^shop/.test(s)?'dokon':'bot')(TW?.initDataUnsafe?.start_param||'');let et=0;
+function flush(){clearTimeout(et);et=0;if(!EQ.length||!API)return;try{fetch(API+'/ev',{method:'POST',keepalive:true,headers:{'content-type':'text/plain'},body:JSON.stringify({d:TW?.initData||'',k:ID,l:L,s:cameBy,e:EQ.splice(0,50)})}).catch(()=>{})}catch{}}
+const log=(k,v)=>{window.SOQQA_LOG?.(k);if(!API)return;EQ.push(v?[k,v]:[k]);if(!et)et=setTimeout(flush,30000)};
+addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
 function share(b,txt){log('share');const ok=()=>{const o=b.textContent;b.textContent=t('Nusxalandi');setTimeout(()=>b.textContent=o,1600)},no=()=>{$('ed').textContent=txt;$('ed').style.overflowWrap='anywhere'};
   navigator.clipboard?.writeText(txt).then(ok,no)??no()}
 /* ---------- Mahalla yo‘li ---------- */
@@ -332,7 +336,7 @@ async function api(path,b){const c=new AbortController(),z=setTimeout(()=>c.abor
 async function shopLoad(){if(!TW||!API)return;const r=await api('/shop');if(!Array.isArray(r?.own))return;SHOP=r;OWN=new Set(r.own);store.set('own',r.own);known=SK.map(open);for(const k in LOOK)if(LOOK[k]&&!has(LOOK[k]))LOOK[k]='';store.set('look',LOOK);
   if(!known[skin])pick(0);else if(skin===0&&SK[want]?.p&&known[want]&&!shopLoad.did)pick(want);else shelf();shopLoad.did=true;buyUI()}
 /* ko‘rish oynasi: narsa haqiqiy maydonda, harakatda ko‘rinadi */
-function buyOpen(id){BI=id;GF=null;$('buy').hidden=false;$('bn').textContent=gn(id);buyUI();an($('buy').firstChild,[{transform:'translateY(40px) scale(.92)',opacity:0},{transform:'none',opacity:1}],380);$('bx').focus({preventScroll:true});log('see');
+function buyOpen(id){BI=id;GF=null;$('buy').hidden=false;$('bn').textContent=gn(id);buyUI();an($('buy').firstChild,[{transform:'translateY(40px) scale(.92)',opacity:0},{transform:'none',opacity:1}],380);$('bx').focus({preventScroll:true});log('see',id);
   const of=k=>partsOf(id).find(x=>GOODS[x].k===k)||'',s=of('m')?skOf(of('m')):SK[skin],tr=of('i')||s.fx,ef=of('e'),c=$('bc'),x=c.getContext('2d'),g=document.createElement('canvas');g.width=880;g.height=440;const q=g.getContext('2d');q.scale(1.46,1.46);q.translate(-199,-304);ground(q,'d','h',of('f'));let T=[],n=0,ph=0,px=0,py=0,bt=-9;const t0=performance.now();cancelAnimationFrame(braf);
   const f=()=>{if(BI!==id)return;const m=performance.now(),k=calm.matches?.6:(m-t0)/1000*1.5+3.6,X=430+225*Math.cos(k),Y=250+92*Math.sin(2*k),dx=X-px,dy=Y-py;if(n){ph+=Math.hypot(dx,dy)/74}x.drawImage(g,0,0);
     if(tr&&n&&!calm.matches&&(!T.length||(T[T.length-1].x-X)**2+(T[T.length-1].y-Y)**2>900))T.push({x:X,y:Y,t:m,j:n});T=T.filter(e=>m-e.t<900);for(const e of T)spark(x,tr,e.x,e.y,(m-e.t)/900,e.j,62);marble(x,X,Y,74,s,ph,n?Math.atan2(dy,dx):0);
@@ -349,7 +353,7 @@ const toTg=id=>window.open('https://t.me/'+(BOT||'soqqagamesbot/play')+'?startap
 /* to‘lov: gift bo‘lsa, narsa odamning o‘ziga emas, do‘stiga ochiladigan sovg‘a bo‘ladi */
 async function pay(b,gift){const id=BI;if(!id||b.dataset.w)return;if(!TW)return toTg(id);if(!SHOP.open)return;const h=b.innerHTML,back=()=>{delete b.dataset.w;b.innerHTML=h;if(BI===id)buyUI()};
   b.dataset.w=1;b.textContent=t('Tayyorlanmoqda…');const r=await api('/buy',{id,gift:gift?1:0});if(r?.error==='own'||r?.error==='over'){await shopLoad();return back()}
-  if(!r?.url){toast(t('Ulanib bo‘lmadi. Birozdan keyin urinib ko‘ring.'));return back()}log(gift?'gift':'buy');
+  if(!r?.url){toast(t('Ulanib bo‘lmadi. Birozdan keyin urinib ko‘ring.'));return back()}log(gift?'gift':'buy',id);
   TW.openInvoice(r.url,async st=>{if(st!=='paid'&&st!=='pending'){if(st==='failed')toast(t('To‘lov o‘tmadi, yulduz yechilmadi.'));return back()}
     if(gift){log('gifted');buyClose();chime(true);toast(t('Sovg‘a tayyor! Bot sizga yuborish tugmasini berdi.'));return back()}
     b.textContent=t('To‘lov tekshirilmoqda…');for(let k=0;k<9&&!full(id);k++){if(k)await nap(1200);await shopLoad();b.dataset.w=1}
@@ -357,7 +361,7 @@ async function pay(b,gift){const id=BI;if(!id||b.dataset.w)return;if(!TW)return 
 $('bb').onclick=e=>{e.preventDefault();sound();if(GF)return GF();if(BI&&full(BI)){equip(BI);buyClose();toast(t('Tanlandi'));return}if(BI&&price(BI))pay($('bb'),false)};
 $('bg').onclick=()=>{sound();pay($('bg'),true)};
 /* sinash: bot bilan bitta o‘yin, har narsani kuniga bir marta */
-$('bv').onclick=()=>{const id=BI;if(!id||tried(id))return;sound();const q=store.get('try',{});store.set('try',{d:day(),l:[...(q.d===day()?q.l:[]),id]});log('try');buyClose();view('oyin');cfg.opp='bot';sync();const g=newGame(cfg.mode,'bot',rnd6(),0,cfg.map);g.try=id;start(g);toast(t('{x}: bitta o‘yin bepul sinov',{x:gn(id)}))};
+$('bv').onclick=()=>{const id=BI;if(!id||tried(id))return;sound();const q=store.get('try',{});store.set('try',{d:day(),l:[...(q.d===day()?q.l:[]),id]});log('try',id);buyClose();view('oyin');cfg.opp='bot';sync();const g=newGame(cfg.mode,'bot',rnd6(),0,cfg.map);g.try=id;start(g);toast(t('{x}: bitta o‘yin bepul sinov',{x:gn(id)}))};
 /* do‘st yuborgan sovg‘a */
 async function giftOpen(code){if(!TW){window.open('https://t.me/'+(BOT||'soqqagamesbot/play')+'?startapp=s-'+code,'_blank','noopener');return}const r=await api('/claim',{code});view('kolleksiya');if(!r||r.error&&!r.id)return toast(!r?t('Ulanib bo‘lmadi. Birozdan keyin urinib ko‘ring.'):r.error==='taken'?t('Bu sovg‘ani boshqa odam ochib bo‘lgan'):t('Sovg‘a topilmadi yoki qaytarib olingan'));
   if(r.error==='self')return toast(r.open?t('Bu siz tayyorlagan sovg‘a. Uni do‘stingizga yuboring.'):t('Do‘stingiz bu sovg‘ani ochgan'));if(r.error==='own')return toast(t('Bu sizda bor. Sovg‘ani boshqa do‘stingizga uzatishingiz mumkin.'));
@@ -386,7 +390,7 @@ const lose=()=>{P.plays++;P.row=0;save();stat()};
 function back(){const v=store.get('live',0);if(!v?.c)return;if(!N)enter(v.c,false,v.m,true);else if(N.code!==v.c){store.set('live',0);lose()}}
 function enter(code,host,mode,quiet){if(N&&N.code===code&&!N.end){$('fr').hidden=!!N.gid;return friendUI()}quit();
   const lv=store.get('live',0),n=N={code,host,mode,side:host?0:1,st:null,ws:null,ret:lv?.c===code?lv.g:0,quiet,awd:0,fresh:lv?.c!==code,gid:0,log:[],q:[],dl:0,sent:!host,note:null,err:'',end:false,at:0,tries:0,bk:'',ask:0,http:false,out:[]};
-  n.iv=setInterval(()=>pulse(n),1000);log('room');join(n);if(quiet)return chip();$('fr').hidden=false;$('end').hidden=true;friendUI();popIn($('fr').firstElementChild,360,0,-30)}
+  n.iv=setInterval(()=>pulse(n),1000);log('friend');join(n);if(quiet)return chip();$('fr').hidden=false;$('end').hidden=true;friendUI();popIn($('fr').firstElementChild,360,0,-30)}
 function join(n){clearTimeout(n.rt);n.err='';if(n.http)return ask(n,0);let w;try{w=n.ws=new WebSocket(API.replace(/^http/,'ws')+'/room?c='+n.code)}catch{return drop(n)}n.at=Date.now();setTimeout(()=>{if(N===n&&n.ws===w&&w.readyState===0){w.onclose=null;w.close();n.tries=1;drop(n)}},5000);
   w.onopen=()=>{if(n.ws===w){n.at=Date.now();hi(n)}};w.onmessage=e=>{if(N!==n||n.ws!==w)return;n.at=Date.now();n.tries=0;if(e.data==='pong')return;let m;try{m=JSON.parse(e.data)}catch{return}got(n,m)};
   w.onclose=()=>{if(N===n&&n.ws===w)drop(n)}}
@@ -461,7 +465,7 @@ $('lang').onchange=e=>{L=e.target.value;store.set('lang',L);tongue();if(G){hud()
 /* ---------- boshlash ---------- */
 const go2=()=>VW.includes(location.hash.slice(1))?view(location.hash.slice(1)):openLink(location.hash)&&view('oyin');
 addEventListener('hashchange',go2);
-const boot=d=>{const s=d&&d.g;if(s&&Array.isArray(s.bs)&&s.map&&s.opp!=='net'&&!s.over&&shooter(s)){Object.assign(cfg,d.c);TT=d.tt;sync();soloText();tourUI();start(s)}else{sync();const sp=TW?.initDataUnsafe?.start_param||'';if(!openLink(sp||location.hash))fresh();back();if(store.get('dl',0)!==day())$('nk').hidden=false;const g=/^shop(?:-([a-z-]+))?(?:_(?:ru|en))?$/.exec(sp),q=/(?:^|#)s-([0-9a-f]{12})/.exec(sp||location.hash);if(g){view('kolleksiya');if(g[1]&&itemOf(g[1]))buyOpen(g[1])}if(q)giftOpen(q[1])}};
+const boot=d=>{log('open');setTimeout(flush,1200);const s=d&&d.g;if(s&&Array.isArray(s.bs)&&s.map&&s.opp!=='net'&&!s.over&&shooter(s)){Object.assign(cfg,d.c);TT=d.tt;sync();soloText();tourUI();start(s)}else{sync();const sp=TW?.initDataUnsafe?.start_param||'';if(!openLink(sp||location.hash))fresh();back();if(store.get('dl',0)!==day())$('nk').hidden=false;const g=/^shop(?:-([a-z-]+))?(?:_(?:ru|en))?$/.exec(sp),q=/(?:^|#)s-([0-9a-f]{12})/.exec(sp||location.hash);if(g){view('kolleksiya');if(g[1]&&itemOf(g[1]))buyOpen(g[1])}if(q)giftOpen(q[1])}};
 if(TW)try{TW.ready();TW.expand();if(TW.isVersionAtLeast('7.7'))TW.disableVerticalSwipes()}catch{}
 tongue();snd();logo();view(VW.includes(location.hash.slice(1))?location.hash.slice(1):'oyin');cloudLoad();shopLoad();addEventListener('resize',align);TW?.onEvent?.('viewportChanged',align);
 roll($('lg'),logo,-46,1100,150);const sz=new ResizeObserver(size);sz.observe(cv);let nwd=0;new ResizeObserver(()=>{const w=document.querySelector('nav').clientWidth;if(w!==nwd){if(nwd)ball(false);nwd=w}align()}).observe(document.querySelector('nav'));let sw=0;const sc=new ResizeObserver(()=>{const w=$('r1').clientWidth;if(w&&w!==sw){sw=w;scenes()}});sc.observe($('r1'));

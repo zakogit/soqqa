@@ -4,6 +4,7 @@
    Telefon → server: hi, shot, cfg, again, bye. Server → telefon: room (to‘liq holat), shot, note, full.
    Tarmoq WebSocket’ni to‘ssa, telefon shu manzilga har soniyada oddiy so‘rov yuboradi (poll) va to‘liq holatni oladi. */
 import E from '../engine.js';
+import { count } from './stats.js';
 import { find, tg, user } from './tg.js';
 
 const TURN = 40e3, SHOW = 7e3, COUNT = 4e3, DAY = 864e5; /* bitta otish vaqti, oldingi otish ko‘rinishi, 3-2-1 sanoq */
@@ -71,7 +72,7 @@ export class Room {
     return E.dry(s, E.dec(x))[0];
   }
   async put(x, not) {
-    const r = this.r, had = [this.owes(0), this.owes(1)], s = this.play(this.game(), x); this.g.s = s; r.g.log.push(x); r.again = [0, 0];
+    const r = this.r, had = [this.owes(0), this.owes(1)], s = this.play(this.game(), x); this.g.s = s; r.g.log.push(x); r.again = [0, 0]; if (s.over) this.c.waitUntil(count(this.env, [x[0] === '!' ? 'm.tech' : 'm.end'], ['play', r.mode + '.net']));
     for (const i of [0, 1]) if (r.away[i] && !had[i] && this.owes(i)) r.away[i] = Date.now(); /* qo‘shimcha davra boshlandi: muddat shu paytdan */
     this.cast({ t: 'shot', g: r.g.id, i: r.g.log.length - 1, s: x, ms: s.over ? 0 : this.turn + SHOW }, not);
     await this.save(s.over ? 0 : Date.now() + this.turn + SHOW); if (r.away[0] || r.away[1]) this.all();
@@ -79,7 +80,7 @@ export class Room {
   async begin() {
     const r = this.r, first = r.g ? 1 - r.g.first : 0;
     r.g = { id: Date.now() % 1e10, seed: 1 + (crypto.getRandomValues(new Uint32Array(1))[0] % 899999), first, mode: r.mode, map: r.map, at: Date.now(), log: [] };
-    r.again = [0, 0]; r.miss = [0, 0]; r.away = [0, 0]; await this.save(Date.now() + COUNT + this.turn); this.all();
+    r.again = [0, 0]; r.miss = [0, 0]; r.away = [0, 0]; this.c.waitUntil(count(this.env, ['m.start'])); await this.save(Date.now() + COUNT + this.turn); this.all();
   }
   /* ---------- xabarlar ---------- */
   async webSocketMessage(ws, raw) {
@@ -106,6 +107,7 @@ export class Room {
   async join(q, code) {
     const u = q.d && this.env.BOT_TOKEN ? await user(this.env, String(q.d)) : null, k = u ? 't' + u.id : 'k' + text(q.k, 24); if (k.length < 9 && !u) return -1;
     const me = { k, n: text(q.n, 14), s: Number.isInteger(q.s) && q.s >= 0 && q.s < 100 ? q.s : 0, x: /^[a-z.-]{0,40}$/.test(q.x) ? q.x : '', l: SAY[q.l] ? q.l : 'uz', uid: u?.id || 0 };
+    if (!this.r) this.c.waitUntil(count(this.env, ['m.open']));
     if (!this.r) this.r = { mode: /^[dco]$/.test(q.mode) ? q.mode : 'd', map: /^[hmbt]$/.test(q.map) ? q.map : 'h', p: [me, null], g: null, again: [0, 0], miss: [0, 0], note: [0, 0], away: [0, 0], dl: 0, code };
     const r = this.r; let i = r.p.findIndex(p => p && p.k === k);
     if (i < 0) { i = r.p[0] ? 1 : 0; if (r.p[i]) return -1; }

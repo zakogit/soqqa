@@ -6,10 +6,14 @@
    POST /buy     o‘yindan: Telegram Stars hisobini ochadi
    POST /claim   o‘yindan: sovg‘ani oladi
    GET  /terms   do‘kon shartlari
-   WS   /room    do‘st bilan jonli o‘yin (room.js) */
+   WS   /room    do‘st bilan jonli o‘yin (room.js)
+   POST /ev      o‘yindan: hisob uchun hodisalar
+   POST /stats   egasining dashboardi (panel.html, botda /panel) */
 import { TOKEN, find, same, hookKey, tg, user } from './tg.js';
 import { S, giftFor, giftText, openShop, paid, precheck, pulled, purse, refunds, refundStep, shop } from './shop.js';
+import { events, isOwner, panel } from './stats.js';
 export { user };
+export { Stats } from './stats.js';
 export { Purse } from './shop.js';
 export { Room } from './room.js';
 const T = {
@@ -69,7 +73,8 @@ async function update(u, env) {
     return;
   }
   const m = u.message; if (!m || m.chat.type !== 'private') return;
-  const cmd = /^\/(start|play|til|paysupport|support|terms)\b/.exec(m.text || '')?.[1]; if (!cmd) return;
+  const cmd = /^\/(start|play|til|paysupport|support|terms|panel)\b/.exec(m.text || '')?.[1]; if (!cmd) return;
+  if (cmd === 'panel') return panelMsg(m, env);
   if (cmd === 'paysupport' && env.PURSE) return refunds(m.chat.id, m.from.id, env);
   const l = env.PURSE ? lang((await purse(env, m.from.id).catch(() => ({}))).lang) : 'uz';
   if (cmd === 'paysupport' || cmd === 'support') return tg(env, 'sendMessage', { chat_id: m.chat.id, text: S[l].help(env.SUPPORT || '—') });
@@ -85,6 +90,15 @@ const menu = (env, l, url, key) => ({ inline_keyboard: [
   [{ text: T[l].ask, switch_inline_query: l === 'uz' ? '' : l }],
   Object.keys(LN).map(x => ({ text: (x === l ? '✓ ' : '') + LN[x], callback_data: 'til:' + x })),
 ] });
+/* /panel: faqat egasiga. Boshqalar oddiy odamdek hech narsa ko‘rmaydi */
+async function panelMsg(m, env) {
+  const o = await isOwner(env, m.from.id), say = (text, kb) => tg(env, 'sendMessage', { chat_id: m.chat.id, text, ...(kb ? { reply_markup: { inline_keyboard: kb } } : {}) });
+  if (o === null) return say(`Dashboard faqat ${env.SUPPORT} guruhi egasiga ochiladi. Sizni tanishim uchun botni shu guruhga admin qilib qo‘shing, keyin /panel ni qayta yozing.`, [[{ text: '➕ Guruhga qo‘shish', url: `https://t.me/${env.APP.split('/')[3]}?startgroup=panel&admin=pin_messages` }]]);
+  if (!o) return;
+  await tg(env, 'setMyCommands', { commands: [{ command: 'panel', description: 'Dashboard (faqat sizga ko‘rinadi)' }, ...CMDS], scope: { type: 'chat', chat_id: m.chat.id } });
+  return say('📊 Soqqa dashboardi. O‘yinchilar, o‘yinlar va do‘kon, jonli raqamlar.', [[{ text: '📊 Dashboardni ochish', web_app: { url: env.SITE + 'panel.html' } }]]);
+}
+const CMDS = [{ command: 'start', description: 'O‘ynash' }, { command: 'til', description: 'Til / Язык / Language' }, { command: 'paysupport', description: 'Xaridni qaytarish' }, { command: 'support', description: 'Yordam' }, { command: 'terms', description: 'Do‘kon shartlari' }];
 async function setup(origin, env) {
   if (!env.BOT_TOKEN) {
     if (Object.keys(env).some(k => TOKEN.test(k.trim()))) return ['Token nom maydoniga yozilgan', 'O‘sha qatorni o‘chiring. Qaytadan qo‘shib, nomiga BOT_TOKEN, qiymatiga tokenni yozing.'];
@@ -94,7 +108,7 @@ async function setup(origin, env) {
   const me = await tg(env, 'getMe'); if (!me.ok) return ['Token noto‘g‘ri', 'BotFather bergan tokenni qayta nusxalab, BOT_TOKEN qiymatini almashtiring.'];
   const w = await tg(env, 'setWebhook', { url: origin + '/tg', secret_token: await hookKey(env), allowed_updates: ['message', 'inline_query', 'callback_query', 'pre_checkout_query'] });
   if (!w.ok) return ['Botni ulab bo‘lmadi', String(w.description || '')];
-  await tg(env, 'setMyCommands', { commands: [{ command: 'start', description: 'O‘ynash' }, { command: 'til', description: 'Til / Язык / Language' }, { command: 'paysupport', description: 'Xaridni qaytarish' }, { command: 'support', description: 'Yordam' }, { command: 'terms', description: 'Do‘kon shartlari' }] });
+  await tg(env, 'setMyCommands', { commands: CMDS });
   await tg(env, 'setChatMenuButton', { menu_button: { type: 'web_app', text: 'O‘ynash', web_app: { url: env.SITE } } });
   const n = me.result.username, own = env.APP.split('/')[3];
   if (n !== own) return ['Bu boshqa bot', `Token @${n} botiniki, o‘yin esa @${own} ga ulangan.`];
@@ -112,6 +126,12 @@ export default {
       if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
       if (req.method !== 'POST' || !env.BOT_TOKEN) return new Response(null, { status: 404 });
       const r = url.pathname === '/invite' ? await invite(req, env) : await shop(req, env, url.pathname).catch(e => (console.log(String(e)), { error: 'server' })); return Response.json(r, { status: r.error ? 400 : 200, headers: cors });
+    }
+    if (url.pathname === '/ev' || url.pathname === '/stats') {
+      const from = req.headers.get('origin'), h = { ...cors, 'access-control-allow-origin': from, 'cache-control': 'no-store' }; if (![new URL(env.SITE).origin, url.origin].includes(from) || !env.BOT_TOKEN) return new Response(null, { status: 404 });
+      if (req.method === 'OPTIONS') return new Response(null, { headers: h }); if (req.method !== 'POST') return new Response(null, { status: 404 });
+      if (url.pathname === '/ev') { await events(req, env).catch(e => console.log('stats', String(e))); return new Response(null, { status: 204, headers: h }); }
+      const r = await panel(req, env).catch(e => (console.log(String(e)), { error: 'server' })); return Response.json(r, { status: r.error ? 403 : 200, headers: h });
     }
     if (url.pathname === '/room') {
       const c = url.searchParams.get('c') || '', from = req.headers.get('origin');

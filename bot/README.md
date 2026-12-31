@@ -26,3 +26,9 @@ Narsalar, narxlar, to‘plamlar va kun narxi navbati bitta joyda: asosiy papkada
 ## Do‘st bilan jonli o‘yin
 
 `room.js` ikki kishini bitta xonaga ulaydi. Havola `?startapp=rd-abc123` ko‘rinishida: harf o‘yin turi (d doira, c chuqurcha, o oshiq), keyin 6 belgili xona kodi. Ikkalasi kirishi bilan o‘yin boshlanadi. Otish uchun 40 soniya (`TURN`), ikki marta ulgurmagan yutqazadi. O‘yin tugamasdan chiqib ketgan odam 30 soniyada (`GRACE`) qaytmasa, hisob qanday bo‘lmasin, texnik mag‘lubiyat oladi; bot uni 5 soniyadan keyin ogohlantiradi. O‘zining hamma otishini otib bo‘lgan odam ketsa, hisob o‘z kuchida qoladi. Biri kirib, ikkinchisi ilovani yopgan bo‘lsa, bot uni chaqiradi.
+
+## Dashboard (`/panel`)
+
+Botga `/panel` deb yozilganda dashboard ochiladi (`panel.html`). Faqat `SUPPORT` guruhini ochgan odamga ko‘rinadi: bot buni Telegramdan so‘raydi, shuning uchun u guruhda admin bo‘lishi kerak. Guruhsiz ishlatish uchun Cloudflare’da `OWNER` o‘zgaruvchisiga Telegram raqamingizni yozing.
+
+Hisob `stats.js` da yuritiladi. O‘yinchining ismi va Telegram raqami o‘rniga shifrlangan belgi saqlanadi.
