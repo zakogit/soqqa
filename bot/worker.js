@@ -4,10 +4,13 @@
    POST /invite  o‘yindan: GIF, matn va tugmali postni tayyorlaydi
    POST /shop    o‘yindan: narxlar va odam sotib olgan soqqalar
    POST /buy     o‘yindan: Telegram Stars hisobini ochadi
+   POST /claim   o‘yindan: sovg‘ani oladi
    GET  /terms   do‘kon shartlari
    WS   /room    do‘st bilan jonli o‘yin (room.js) */
 import { TOKEN, find, same, hookKey, tg, user } from './tg.js';
+import { S, giftFor, giftText, openShop, paid, precheck, pulled, purse, refunds, refundStep, shop } from './shop.js';
 export { user };
+export { Purse } from './shop.js';
 export { Room } from './room.js';
 const T = {
   uz: { start: 'Bolalikdagi soqqa, endi telefonda.\n\nTorting, qo‘yib yuboring, urib chiqaring. Do‘stingizni chaqiring: ikkalangiz kirishingiz bilan o‘yin boshlanadi.',
@@ -22,51 +25,8 @@ const T = {
 };
 const lang = l => (T[l] ? l : 'uz');
 
-/* ---------- do‘kon. Narxlar yulduzda, shu yerda o‘zgartiriladi. Nomlar: uz, ru, en ---------- */
-const GOODS = {
-  paxta: { stars: 50, uz: 'Paxta', ru: 'Хлопок', en: 'Cotton' },
-  suzani: { stars: 50, uz: 'So‘zana', ru: 'Сюзане', en: 'Suzani' },
-  kahkashon: { stars: 100, uz: 'Kahkashon', ru: 'Галактика', en: 'Galaxy' },
-};
-const HOURS = 2; /* shuncha soat ichida o‘zi qaytara oladi. Har bir soqqa faqat bir marta qaytariladi */
-const S = {
-  uz: { about: 'Maxsus soqqa va uning izi. Faqat ko‘rinishni o‘zgartiradi, kuchi boshqalar bilan bir xil.', mine: 'Bu soqqa sizda bor.', other: 'Bu hisob boshqa odamga ochilgan. O‘yindan o‘zingiz oching.', old: 'Narx o‘zgargan. O‘yindan qaytadan oching.',
-    thanks: n => `Rahmat! «${n}» endi sizniki. O‘yinda «Soqqalar» bo‘limida turibdi.\n\nYoqmasa, ${HOURS} soat ichida /paysupport orqali bir marta qaytarishingiz mumkin.`,
-    again: n => `Rahmat! «${n}» yana sizniki. O‘yinda «Soqqalar» bo‘limida turibdi.\n\nBu soqqani oldin bir marta qaytargansiz, shuning uchun endi qaytarilmaydi.`, once: ' Oldin qaytarilgani uchun bu safar qaytarib bo‘lmaydi.',
-    none: `Hozir qaytariladigan xaridingiz yo‘q. Xaridni ${HOURS} soat ichida, har bir soqqani bir marta qaytarish mumkin.`, list: 'Qaysi xaridni qaytaramiz? Yulduzlar to‘liq qaytadi, soqqa kolleksiyadan olinadi.', back: (n, p) => `↩️ ${n}, ${p} ⭐`, sure: (n, p) => `«${n}» qaytarilsinmi? ${p} ⭐ hisobingizga qaytadi, soqqa kolleksiyadan olinadi.`, yes: 'Ha, qaytarish', no: 'Yo‘q, qolsin', kept: 'Yaxshi, soqqa sizda qoladi.', done: (n, p) => `Qaytarildi: «${n}», ${p} ⭐.`, fail: 'Hozir qaytarib bo‘lmadi. Birozdan keyin yana urinib ko‘ring.', late: 'Qaytarish muddati o‘tgan.',
-    help: c => `Savol yoki muammo bo‘lsa, yozing: ${c}\nXaridni qaytarish: /paysupport\nShartlar: /terms\n\nBu botdagi xaridlar bo‘yicha Telegram yordam xizmati javob bera olmaydi.`, title: 'Soqqa do‘koni shartlari',
-    terms: c => ['Maxsus soqqalar faqat ko‘rinishni o‘zgartiradi. O‘yinda hech qanday ustunlik bermaydi.', 'To‘lov Telegram Stars bilan qilinadi. Soqqa to‘lagan Telegram akkauntiga biriktiriladi.', `Xaridni ${HOURS} soat ichida botda /paysupport orqali o‘zingiz qaytarishingiz mumkin. Yulduzlar to‘liq qaytadi, soqqa kolleksiyadan olinadi.`, 'Har bir soqqa bir marta qaytariladi. Qaytarilgan soqqani yana sotib olsangiz, ikkinchi marta qaytarilmaydi.', 'Soqqani pulga, yulduzga yoki boshqa narsaga almashtirib bo‘lmaydi. O‘yinda hech narsa tikilmaydi.', '18 yoshga to‘lmagan bo‘lsangiz, sotib olishdan oldin ota-onangizdan ruxsat oling.', `Bu do‘kondagi xaridlar bo‘yicha Telegram yordam xizmati javob bera olmaydi. Bizga yozing: ${c}`] },
-  ru: { about: 'Особый шарик и его след. Меняется только вид, сила такая же, как у других.', mine: 'Этот шарик у вас уже есть.', other: 'Счёт открыт для другого человека. Откройте свой в игре.', old: 'Цена изменилась. Откройте счёт в игре заново.',
-    thanks: n => `Спасибо! «${n}» теперь ваш. Он в разделе «Шарики» в игре.\n\nЕсли не понравится, в течение ${HOURS} часов можно один раз вернуть: /paysupport.`,
-    again: n => `Спасибо! «${n}» снова ваш. Он в разделе «Шарики» в игре.\n\nВы уже возвращали этот шарик, поэтому теперь вернуть его нельзя.`, once: ' Вы его уже возвращали, поэтому второй раз вернуть нельзя.',
-    none: `Сейчас нет покупок для возврата. Вернуть можно в течение ${HOURS} часов, каждый шарик один раз.`, list: 'Какую покупку вернуть? Звёзды вернутся полностью, шарик исчезнет из коллекции.', back: (n, p) => `↩️ ${n}, ${p} ⭐`, sure: (n, p) => `Вернуть «${n}»? ${p} ⭐ вернутся на ваш счёт, шарик исчезнет из коллекции.`, yes: 'Да, вернуть', no: 'Нет, оставить', kept: 'Хорошо, шарик остаётся у вас.', done: (n, p) => `Возвращено: «${n}», ${p} ⭐.`, fail: 'Сейчас вернуть не получилось. Попробуйте чуть позже.', late: 'Срок возврата прошёл.',
-    help: c => `Вопрос или проблема? Напишите: ${c}\nВернуть покупку: /paysupport\nУсловия: /terms\n\nПоддержка Telegram не помогает с покупками в этом боте.`, title: 'Условия магазина Soqqa',
-    terms: c => ['Особые шарики меняют только вид. Преимущества в игре они не дают.', 'Оплата в Telegram Stars. Шарик закрепляется за аккаунтом Telegram, с которого оплачен.', `В течение ${HOURS} часов покупку можно вернуть самому: команда /paysupport в боте. Звёзды возвращаются полностью, шарик исчезает из коллекции.`, 'Каждый шарик можно вернуть один раз. Если купить его снова, второго возврата не будет.', 'Шарик нельзя обменять на деньги, звёзды или что-то ещё. Ставок в игре нет.', 'Если вам нет 18 лет, спросите разрешения у родителей перед покупкой.', `Поддержка Telegram не помогает с покупками в этом магазине. Пишите нам: ${c}`] },
-  en: { about: 'A special marble and its trail. Only the look changes, it is as strong as any other.', mine: 'You already have this marble.', other: 'This invoice was opened for someone else. Open your own from the game.', old: 'The price has changed. Open the invoice again from the game.',
-    thanks: n => `Thank you! “${n}” is yours. Find it under Marbles in the game.\n\nIf you don’t like it, you can return it once within ${HOURS} hours with /paysupport.`,
-    again: n => `Thank you! “${n}” is yours again. Find it under Marbles in the game.\n\nYou have already returned this marble once, so it can’t be returned again.`, once: ' You returned it before, so this time it can’t be returned.',
-    none: `You have nothing to return right now. Returns work within ${HOURS} hours, once per marble.`, list: 'Which purchase should we refund? You get all the Stars back and the marble leaves your collection.', back: (n, p) => `↩️ ${n}, ${p} ⭐`, sure: (n, p) => `Refund “${n}”? ${p} ⭐ go back to you and the marble leaves your collection.`, yes: 'Yes, refund', no: 'No, keep it', kept: 'Fine, the marble stays with you.', done: (n, p) => `Refunded: “${n}”, ${p} ⭐.`, fail: 'The refund didn’t go through. Try again shortly.', late: 'The return window has passed.',
-    help: c => `Question or problem? Write to ${c}\nRefund a purchase: /paysupport\nTerms: /terms\n\nTelegram support can’t help with purchases made in this bot.`, title: 'Soqqa shop terms',
-    terms: c => ['Special marbles only change the look. They give no advantage in the game.', 'Payment is in Telegram Stars. The marble belongs to the Telegram account that paid.', `Within ${HOURS} hours you can refund it yourself with /paysupport in the bot. All Stars are returned and the marble leaves your collection.`, 'Each marble can be returned once. If you buy it again, there is no second refund.', 'A marble can’t be exchanged for money, Stars or anything else. Nothing is wagered in the game.', 'If you are under 18, ask a parent before buying.', `Telegram support can’t help with purchases from this shop. Write to us: ${c}`] },
-};
-/* har odamning xaridlari: Cloudflare’dagi kichik xotira, bir odamga bitta */
-export class Purse {
-  constructor(state) { this.s = state.storage; }
-  async fetch(req) {
-    const q = await req.json(), l = (await this.s.get('buys')) || [];
-    if (q.op === 'add' && !l.some(x => x.charge === q.buy.charge)) { l.push(q.buy); await this.s.put('buys', l); }
-    if (q.op === 'back') { const x = l.find(x => x.charge === q.charge); if (x && !x.back) { x.back = q.at; await this.s.put('buys', l); } }
-    if (q.op === 'lang') await this.s.put('lang', q.lang);
-    return Response.json({ buys: l, lang: (await this.s.get('lang')) || 'uz' });
-  }
-}
-const purse = async (env, uid, q = {}) => { const r = await env.PURSE.get(env.PURSE.idFromName('u' + uid)).fetch('https://purse/', { method: 'POST', body: JSON.stringify(q) }); if (!r.ok) throw new Error('purse ' + r.status); return r.json(); };
-const owned = p => [...new Set(p.buys.filter(x => !x.back).map(x => x.id))];
-const returned = p => [...new Set(p.buys.filter(x => x.back).map(x => x.id))];
-const openShop = env => !!(env.PURSE && env.SUPPORT);
-const PAY = /^s1\.([a-z]+)\.(\d+)\.(uz|ru|en)$/;
-/* r = do‘st bilan xona (harfi o‘yin turi), g = 5 otish chaqirig‘i */
-const KEY = /^(r([dco])-[a-z0-9]{6}|g\d-([dco])[hmbt]-[0-9a-z]{1,6}-[a-z0-9]{1,10}-[0-9a-z]{7,35}(?:_s[0-9a-z]{1,2})?)$/;
+/* s = sovg‘a, r = do‘st bilan xona (harfi o‘yin turi), g = 5 otish chaqirig‘i */
+const KEY = /^(s-([0-9a-f]{12})|r([dco])-[a-z0-9]{6}|g\d-([dco])[hmbt]-[0-9a-z]{1,6}-[a-z0-9]{1,10}-[0-9a-z]{7,35}(?:_s[0-9a-z]{1,2})?)$/;
 
 const gif = (env, mode, l) => ({ mpeg4_url: `${env.SITE}ad/${mode}-${l}.mp4`, /* iPhone bu yerda video kutadi, rasm bo‘lsa bo‘sh ko‘rinadi */ thumbnail_url: `${env.SITE}ad/t-${mode}-${l}.mp4`, thumbnail_mime_type: 'video/mp4', mpeg4_width: 720, mpeg4_height: 720, mpeg4_duration: 6 });
 /* o‘zbekchadan boshqa tilda yuborilsa, o‘yin ham o‘sha tilda ochiladi (qabul qilgan odam tilni o‘zi tanlamagan bo‘lsa) */
@@ -74,6 +34,7 @@ const link = (env, l, key) => { const k = [key, l === 'uz' ? '' : l].filter(Bool
 const button = (env, l, key) => ({ inline_keyboard: [[{ text: '▶️ ' + T[l].play, url: link(env, l, key) }]] });
 const post = (env, l, mode, key, caption, id, title) => ({ type: 'mpeg4_gif', id, title, ...gif(env, mode, l), caption, reply_markup: button(env, l, key) });
 
+const giftPost = (env, l, code, g) => { const x = giftText(g.id, l), p = `${env.SITE}ad/s-${g.id}.jpg`; return { type: 'photo', id: 's-' + code, photo_url: p, thumbnail_url: p, photo_width: 640, photo_height: 640, caption: x.cap, reply_markup: { inline_keyboard: [[{ text: x.btn, url: link(env, l, 's-' + code) }]] } }; };
 const newCode = () => [...crypto.getRandomValues(new Uint8Array(6))].map(x => 'abcdefghjkmnpqrstuvwxyz23456789'[x % 31]).join('');
 async function invite(req, env) {
   const text = await req.text(); if (text.length > 12000) return { error: 'size' };
@@ -82,56 +43,19 @@ async function invite(req, env) {
   const l = lang(q.l), key = String(q.k || ''), m = KEY.exec(key);
   if (key && (!m || key.length > 1500)) return { error: 'key' };
   const n = Number.isInteger(q.n) && q.n >= 0 && q.n < 100 ? q.n : 0, t = T[l];
-  const cap = !m ? t.ad : m[3] ? t.solo(n) : t.wait;
-  const r = await tg(env, 'savePreparedInlineMessage', { user_id: u.id, result: post(env, l, m ? m[2] || m[3] : 'd', key, cap, crypto.randomUUID(), 'Soqqa'), allow_user_chats: true, allow_group_chats: true, allow_channel_chats: true });
+  const f = m?.[2] ? await giftFor(env, m[2], u.id) : null; if (m?.[2] && !f) return { error: 'gift' };
+  if (f) { const r = await tg(env, 'savePreparedInlineMessage', { user_id: u.id, result: giftPost(env, l, m[2], f), allow_user_chats: true, allow_group_chats: true }); return r.ok ? { id: r.result.id } : { error: 'telegram' }; }
+  const cap = !m ? t.ad : m[4] ? t.solo(n) : t.wait;
+  const r = await tg(env, 'savePreparedInlineMessage', { user_id: u.id, result: post(env, l, m ? m[3] || m[4] : 'd', key, cap, crypto.randomUUID(), 'Soqqa'), allow_user_chats: true, allow_group_chats: true, allow_channel_chats: true });
   return r.ok ? { id: r.result.id } : { error: 'telegram' };
-}
-async function shop(req, env, buy) {
-  const text = await req.text(); if (text.length > 12000) return { error: 'size' };
-  let q; try { q = JSON.parse(text); } catch { return { error: 'json' }; }
-  const u = await user(env, String(q.d || '')); if (!u) return { error: 'auth' };
-  if (!env.PURSE) return { error: 'closed' };
-  const p = await purse(env, u.id), own = owned(p), was = returned(p);
-  if (!buy) return { own, was, hours: HOURS, open: openShop(env), terms: env.HOME + '/terms', goods: Object.fromEntries(Object.entries(GOODS).map(([k, g]) => [k, g.stars])) };
-  const l = lang(q.l), id = String(q.id || ''), g = Object.hasOwn(GOODS, id) && GOODS[id];
-  if (!g) return { error: 'id' }; if (!openShop(env)) return { error: 'closed' }; if (own.includes(id)) return { error: 'own' };
-  const r = await tg(env, 'createInvoiceLink', { title: g[l], description: S[l].about + (was.includes(id) ? S[l].once : ''), payload: `s1.${id}.${u.id}.${l}`, provider_token: '', currency: 'XTR', prices: [{ label: g[l], amount: g.stars }], photo_url: `${env.SITE}ad/s-${id}.jpg`, photo_width: 640, photo_height: 640 });
-  return r.ok ? { url: r.result } : { error: 'telegram' };
-}
-/* to‘lovdan oldingi oxirgi tekshiruv: 10 soniya ichida javob berish shart */
-async function precheck(q, env) {
-  const m = PAY.exec(q.invoice_payload || ''), l = lang(m?.[3]), g = m && Object.hasOwn(GOODS, m[1]) && GOODS[m[1]]; let no = '';
-  if (!g || !openShop(env) || q.currency !== 'XTR' || q.total_amount !== g.stars) no = S[l].old;
-  else if (m[2] !== String(q.from.id)) no = S[l].other;
-  else if (owned(await purse(env, q.from.id)).includes(m[1])) no = S[l].mine;
-  return tg(env, 'answerPreCheckoutQuery', no ? { pre_checkout_query_id: q.id, ok: false, error_message: no } : { pre_checkout_query_id: q.id, ok: true });
-}
-async function paid(m, env) {
-  const p = m.successful_payment, k = PAY.exec(p.invoice_payload || ''); if (!k || p.currency !== 'XTR') { console.log('noma’lum to‘lov', p.telegram_payment_charge_id); return; }
-  const had = await purse(env, m.from.id), again = had.buys.some(x => x.charge === p.telegram_payment_charge_id);
-  await purse(env, m.from.id, { op: 'add', buy: { id: k[1], stars: p.total_amount, charge: p.telegram_payment_charge_id, at: Date.now(), till: Date.now() + HOURS * 36e5 } });
-  const l = k[3]; if (!again) await tg(env, 'sendMessage', { chat_id: m.chat.id, text: S[l][returned(had).includes(k[1]) ? 'again' : 'thanks'](GOODS[k[1]]?.[l] || k[1]), reply_markup: { inline_keyboard: [[{ text: '▶️ ' + T[l].play, web_app: { url: env.SITE } }]] } });
-}
-/* muddat xarid paytida va’da qilinganidek qoladi (eski xaridlarda 7 kun edi) */
-const fresh = (x, p) => !x.back && Date.now() < (x.till || x.at + 7 * 864e5) && !returned(p).includes(x.id), nameOf = (x, l) => GOODS[x.id]?.[l] || x.id;
-async function refunds(chat, uid, env) {
-  const p = await purse(env, uid), l = lang(p.lang), b = p.buys.map((x, i) => [x, i]).filter(([x]) => fresh(x, p)).map(([x, i]) => [{ text: S[l].back(nameOf(x, l), x.stars), callback_data: 'rf:' + i }]);
-  return tg(env, 'sendMessage', b.length ? { chat_id: chat, text: S[l].list, reply_markup: { inline_keyboard: b } } : { chat_id: chat, text: S[l].none + '\n\n' + S[l].help(env.SUPPORT || '—') });
-}
-async function refundStep(c, m, env) {
-  const p = await purse(env, c.from.id), l = lang(p.lang), x = p.buys[+m[2]], say = (text, kb) => tg(env, 'editMessageText', { chat_id: c.message.chat.id, message_id: c.message.message_id, text, ...(kb ? { reply_markup: { inline_keyboard: kb } } : {}) });
-  if (m[1] === 'rn') return say(S[l].kept);
-  if (!x || x.back) return say(S[l].none); if (!fresh(x, p)) return say(S[l].late);
-  if (m[1] === 'rf') return say(S[l].sure(nameOf(x, l), x.stars), [[{ text: S[l].yes, callback_data: 'rg:' + m[2] }, { text: S[l].no, callback_data: 'rn:0' }]]);
-  const r = await tg(env, 'refundStarPayment', { user_id: c.from.id, telegram_payment_charge_id: x.charge });
-  if (!r.ok && !/ALREADY_REFUNDED/.test(r.description || '')) return say(S[l].fail);
-  await purse(env, c.from.id, { op: 'back', charge: x.charge, at: Date.now() }); return say(S[l].done(nameOf(x, l), x.stars));
 }
 async function update(u, env) {
   if (u.pre_checkout_query) return precheck(u.pre_checkout_query, env);
   if (u.message?.successful_payment) return paid(u.message, env);
-  if (u.message?.refunded_payment) return purse(env, u.message.chat.id, { op: 'back', charge: u.message.refunded_payment.telegram_payment_charge_id, at: Date.now() });
+  if (u.message?.refunded_payment) return pulled(u.message.chat.id, u.message.refunded_payment.telegram_payment_charge_id, env);
   if (u.inline_query) {
+    const c = /^sovga ([0-9a-f]{12})$/.exec((u.inline_query.query || '').trim())?.[1];
+    if (c) { const g = await giftFor(env, c, u.inline_query.from.id); return tg(env, 'answerInlineQuery', { inline_query_id: u.inline_query.id, cache_time: 0, is_personal: true, results: g ? [giftPost(env, lang(g.l), c, g)] : [] }); }
     /* har chaqiruvga yangi xona: xabardagi tugmani ikkalasi bossa, o‘yin boshlanadi. Hamma til ketma-ket: avval o‘zbekcha. "ru" yoki "en" deb yozilsa, faqat o‘sha til */
     const q = (u.inline_query.query || '').trim().toLowerCase().slice(0, 2), ls = T[q] ? [q] : Object.keys(T), code = newCode();
     return tg(env, 'answerInlineQuery', { inline_query_id: u.inline_query.id, cache_time: 0, is_personal: true, results: ls.flatMap(l => ['d', 'c', 'o'].map(m => post(env, l, m, `r${m}-${code}`, T[l].both, `${m}-${l}`, T[l][m]))) });
@@ -184,10 +108,10 @@ export default {
   async fetch(req, all, ctx) {
     const env = { ...all, RAW: all.BOT_TOKEN, BOT_TOKEN: find(all), HOME: new URL(req.url).origin };
     const url = new URL(req.url), cors = { 'access-control-allow-origin': new URL(env.SITE).origin, 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400', vary: 'origin' };
-    if (url.pathname === '/invite' || url.pathname === '/shop' || url.pathname === '/buy') {
+    if (['/invite', '/shop', '/buy', '/claim'].includes(url.pathname)) {
       if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
       if (req.method !== 'POST' || !env.BOT_TOKEN) return new Response(null, { status: 404 });
-      const r = url.pathname === '/invite' ? await invite(req, env) : await shop(req, env, url.pathname === '/buy').catch(e => (console.log(String(e)), { error: 'server' })); return Response.json(r, { status: r.error ? 400 : 200, headers: cors });
+      const r = url.pathname === '/invite' ? await invite(req, env) : await shop(req, env, url.pathname).catch(e => (console.log(String(e)), { error: 'server' })); return Response.json(r, { status: r.error ? 400 : 200, headers: cors });
     }
     if (url.pathname === '/room') {
       const c = url.searchParams.get('c') || '', from = req.headers.get('origin');

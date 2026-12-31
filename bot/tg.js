@@ -5,8 +5,8 @@ export const TOKEN = /^\d{6,}:[\w-]{30,}$/;
 export const find = env => { for (const k of ['BOT_TOKEN', ...Object.keys(env)]) if (typeof env[k] === 'string' && TOKEN.test(env[k].trim())) return env[k].trim(); return ''; };
 
 const enc = new TextEncoder();
-const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
-async function hmac(key, msg) {
+export const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+export async function hmac(key, msg) {
   const k = await crypto.subtle.importKey('raw', typeof key === 'string' ? enc.encode(key) : key, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   return crypto.subtle.sign('HMAC', k, enc.encode(msg));
 }

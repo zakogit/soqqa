@@ -12,11 +12,15 @@ GIF’lar `ad/` papkasida: `d` doira, `c` chuqurcha, `o` oshiq, uch tilda.
 
 ## Do‘kon
 
-Maxsus soqqalar Telegram Stars’ga sotiladi. Narx va nomlar `worker.js` boshidagi `GOODS` da, ko‘rinishi `art.js` da (`p` maydoni bir xil bo‘lsin).
+Narsalar, narxlar, to‘plamlar va kun narxi navbati bitta joyda: asosiy papkadagi `goods.js`. O‘yin ham, bot ham shundan oladi. To‘lov, qaytarish va sovg‘a `bot/shop.js` da.
 
+- Narxni o‘zgartirish: `goods.js` dagi `p`. To‘plam narxi o‘zi hisoblanadi (`OFF`, 30% arzon).
+- Kun narxi: `DEALS` ro‘yxati, har kuni Toshkent yarim tunida almashadi.
+- Bayram narsalari: `till` sanasigacha sotiladi, olganlarda qoladi.
+- Yangi narsa qo‘shish: `goods.js` ga qator, `art.js` ga chizmasi, `ad/s-<nomi>.jpg` (640x640) hisob rasmi.
 - Do‘kon `wrangler.jsonc` dagi `SUPPORT` (yordam uchun Telegram manzili) yozilganda ochiladi.
-- Kim nimani olgani Cloudflare’dagi `Purse` xotirasida turadi. `migrations` qatorini o‘chirmang.
-- Odam 2 soat ichida `/paysupport` orqali o‘zi qaytara oladi (`HOURS`), har bir narsani bir marta.
+- Kim nimani olgani Cloudflare’dagi `Purse` xotirasida turadi. `migrations` qatorlarini o‘chirmang.
+- Odam 2 soat ichida `/paysupport` orqali o‘zi qaytara oladi (`HOURS`), har bir narsani bir marta. Sovg‘a ochilmaguncha qaytadi.
 - Yig‘ilgan yulduzlar Telegram’da, bot balansida ko‘rinadi.
 
 ## Do‘st bilan jonli o‘yin

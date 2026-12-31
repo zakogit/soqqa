@@ -35,7 +35,7 @@ export class Room {
   cast(m, not) { for (const w of this.c.getWebSockets()) if (w !== not && this.side(w) >= 0) this.send(w, m); }
   state(i) {
     const r = this.r, on = [this.on(0), this.on(1)], g = r.g;
-    return { t: 'room', me: i, mode: r.mode, map: r.map, p: r.p.map((p, k) => p && { n: p.n, s: p.s, on: on[k] }), again: r.again, cd: g && !g.log.length && Date.now() < g.at + COUNT ? 1 : 0,
+    return { t: 'room', me: i, mode: r.mode, map: r.map, p: r.p.map((p, k) => p && { n: p.n, s: p.s, x: p.x, on: on[k] }), again: r.again, cd: g && !g.log.length && Date.now() < g.at + COUNT ? 1 : 0,
       g: g && { id: g.id, seed: g.seed, first: g.first, mode: g.mode, map: g.map, log: g.log, ms: r.dl ? Math.max(0, r.dl - Date.now()) : 0 } };
   }
   all() { for (const w of this.c.getWebSockets()) { const i = this.side(w); if (i >= 0) this.send(w, this.state(i)); } }
@@ -90,7 +90,7 @@ export class Room {
   /* kim kirgani: Telegramdagi odam imzo bo‘yicha, saytdagi esa o‘z kaliti bo‘yicha taniladi. -1 = joy yo‘q */
   async join(q, code) {
     const u = q.d && this.env.BOT_TOKEN ? await user(this.env, String(q.d)) : null, k = u ? 't' + u.id : 'k' + text(q.k, 24); if (k.length < 9 && !u) return -1;
-    const me = { k, n: text(q.n, 14), s: Number.isInteger(q.s) && q.s >= 0 && q.s < 100 ? q.s : 0, l: SAY[q.l] ? q.l : 'uz', uid: u?.id || 0 };
+    const me = { k, n: text(q.n, 14), s: Number.isInteger(q.s) && q.s >= 0 && q.s < 100 ? q.s : 0, x: /^[a-z.-]{0,40}$/.test(q.x) ? q.x : '', l: SAY[q.l] ? q.l : 'uz', uid: u?.id || 0 };
     if (!this.r) this.r = { mode: /^[dco]$/.test(q.mode) ? q.mode : 'd', map: /^[hmbt]$/.test(q.map) ? q.map : 'h', p: [me, null], g: null, again: [0, 0], miss: [0, 0], note: [0, 0], dl: 0, code };
     const r = this.r; let i = r.p.findIndex(p => p && p.k === k);
     if (i < 0) { i = r.p[0] ? 1 : 0; if (r.p[i]) return -1; }
