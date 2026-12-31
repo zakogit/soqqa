@@ -14,6 +14,6 @@
     "SITE": "https://zakogit.github.io/soqqa/",
     "APP": "https://t.me/soqqagamesbot/play",
     /* yordam uchun Telegram manzili, masalan "@nom". Bo‘sh tursa, do‘kon yopiq bo‘ladi */
-    "SUPPORT": "@soqqacomunity"
+    "SUPPORT": "@soqqagamescommunity"
   }
 }

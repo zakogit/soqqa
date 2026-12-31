@@ -363,6 +363,8 @@ for(const r of document.querySelectorAll('aside input[type=radio]'))r.onchange=(
 $('ng').onclick=$('rg').onclick=()=>{sound();an($('rg').firstElementChild,[{transform:'rotate(0)'},{transform:'rotate(360deg)'}],560,{easing:'cubic-bezier(.3,1.3,.5,1)'});sheet(false);if(cfg.opp==='yol'&&G.st!=null)stage(G.st);else fresh();if(cfg.opp==='tour'||cfg.opp==='net'&&!(N&&N.opp))sheet(true)};
 $('dg').onclick=()=>{sound();const q=rng(day()*3);Object.assign(cfg,{opp:'solo',seed:0,goal:null,who:'',mode:'dco'[Math.floor(q()*3)],map:'hmbt'[Math.floor(q()*4)]});sync();fresh();view('oyin')};
 sender($('inv'),()=>{const v={u:BOT?'https://t.me/'+BOT:SITE};return{...v,link:tme('Bolalikdagi soqqa endi telefonda. Bir o‘ynab ko‘r! {u}',v)}});
+/* guruh: manzili config.js da */
+for(const i of['gr','gl']){const e=$(i),g=window.SOQQA_GROUP;e.hidden=!g;e.target='_blank';e.rel='noopener';e.href='https://t.me/'+g;e.onclick=q=>{log('group');if(TW){q.preventDefault();TW.openTelegramLink(e.href)}}}
 /* ---------- til ---------- */
 function tongue(){document.documentElement.lang=L;$('lang').value=L;$('lx').textContent=L.toUpperCase();$('rg').setAttribute('aria-label',t('Yangi o‘yin'));$('sx').setAttribute('aria-label',t('Yopish'));$('bx').setAttribute('aria-label',t('Yopish'));
   document.querySelectorAll('[data-t]').forEach(e=>{e.dataset.k??=e.textContent.trim();e.textContent=t(e.dataset.k)});

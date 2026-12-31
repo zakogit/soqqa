@@ -148,6 +148,7 @@ legend{padding:0;margin-bottom:6px;font-weight:500;color:#a9d8d4}
 .net input::placeholder{color:#a9d8d4}
 .net .two{display:grid;grid-template-columns:1fr auto;gap:8px}
 .net ol{margin:0;padding-left:22px;display:grid;gap:4px}
+#gl{color:var(--sun);font-weight:500;text-underline-offset:3px;padding:6px 0;justify-self:start}
 .warm{color:#ffe79a!important}.warm:empty{display:none}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;border:3px solid var(--sun);border-radius:16px;padding:12px 20px;font-weight:500;width:max-content;max-width:calc(100vw - 32px);text-align:center;text-wrap:balance;z-index:10}
 .bar,.sh{display:none}
@@ -170,7 +171,7 @@ legend{padding:0;margin-bottom:6px;font-weight:500;color:#a9d8d4}
 aside{position:fixed;inset:auto 0 0;z-index:8;width:min(100%,560px);margin-inline:auto;border-radius:22px 22px 0 0;padding:12px 16px calc(16px + var(--sb));gap:14px;max-height:calc(var(--vh)*.9);overflow:auto;overscroll-behavior:contain;transform:translateY(102%);visibility:hidden;transition:transform .24s cubic-bezier(.2,.8,.2,1),visibility .24s}
 aside.open{transform:none;visibility:visible}
 aside h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.sh{display:flex;align-items:center;justify-content:space-between;font:700 19px/1.2 Unbounded,Rubik,sans-serif}
+.sh{position:sticky;top:-12px;z-index:2;margin:-12px -16px -8px;padding:12px 16px 8px;background:var(--deep);display:flex;align-items:center;justify-content:space-between;font:700 19px/1.2 Unbounded,Rubik,sans-serif}
 .sh button{width:44px;height:44px;border:0;border-radius:50%;background:#ffffff1f;display:grid;place-items:center}
 .sh svg{width:20px;stroke:#fff;stroke-width:2.5;stroke-linecap:round}
 .go{position:sticky;bottom:calc(-16px - var(--sb));z-index:1;margin-bottom:calc(-16px - var(--sb));padding:6px 0 calc(20px + var(--sb));background:var(--deep)}.go::before{content:"";position:absolute;inset:-16px 0 auto;height:16px;background:linear-gradient(#0a3a4300,var(--deep));pointer-events:none}.go .btn{width:100%}
@@ -235,6 +236,7 @@ aside h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(
     <div class="net" data-for="link" hidden>
       <p id="lt" data-t>Navbatingizni o‘ynang va havolani Telegramda yuboring. Do‘stingiz otishlaringizni ko‘radi, o‘zi otadi va havolani qaytaradi.</p>
       <div class="two"><input id="paste" data-p="Kelgan havola" autocomplete="off"><button class="btn alt" id="po" data-t>Ochish</button></div>
+      <a id="gl" hidden data-t>Raqib yo‘qmi? Guruhdan toping</a>
       <p class="warm" id="ls" role="status"></p>
     </div>
     <div class="net" data-for="net" hidden>
@@ -259,13 +261,13 @@ aside h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(
 #tasks u{grid-column:1/-1;height:12px;border-radius:9px;background:#e7ecec;overflow:hidden;text-decoration:none}
 #tasks u i{display:block;height:100%;background:var(--sky)}
 #tasks li.ok{background:var(--ink);color:#fff}#tasks li.ok u i{background:var(--sun)}
-@media(max-width:760px){#bugun{grid-template-columns:minmax(0,1fr)}.run{margin:12px 0 10px}#days{margin-bottom:16px}.acts{display:grid;grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){#bugun{grid-template-columns:minmax(0,1fr)}.run{margin:12px 0 10px}#days{margin-bottom:16px}.acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 10px}.acts .btn{padding:8px 6px}.acts .btn:first-child,.acts:has(#gr[hidden]) .btn{grid-column:1/-1}}
 </style>
 <section class="band" id="bugun">
   <div><h2 data-t>Bugungi uch topshiriq</h2>
     <div class="run"><b id="sn">0</b><span id="sd"></span></div>
     <div id="days" aria-hidden="true"></div>
-    <div class="acts"><button class="btn dk" id="dg" data-t>Bugungi maydonni o‘ynash</button> <a class="btn wh" id="inv" data-t>Do‘stni chaqirish</a></div></div>
+    <div class="acts"><button class="btn dk" id="dg" data-t>Bugungi maydonni o‘ynash</button> <a class="btn wh" id="inv" data-t>Do‘stni chaqirish</a><a class="btn wh" id="gr" hidden data-t>Guruhga qo‘shilish</a></div></div>
   <ul id="tasks"></ul>
 </section>
 
