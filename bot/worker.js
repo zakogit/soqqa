@@ -16,6 +16,10 @@ const T = {
 const lang = l => (T[l] ? l : 'uz');
 const KEY = /^(t\d-([dco])[hmbt]-[0-9a-z]{1,6}-[a-z0-9]{1,10}-([a-z0-9]{1,10})-[0-9a-z]{1,2}-[0-9a-z]*|g\d-([dco])[hmbt]-[0-9a-z]{1,6}-[a-z0-9]{1,10}-[0-9a-z]{7,35})$/;
 
+/* Token nomi sal boshqacha yozilgan yoki atrofida bo‘sh joy qolgan bo‘lsa ham topiladi. Qiymati hech qayerda ko‘rsatilmaydi */
+const TOKEN = /^\d{6,}:[\w-]{30,}$/;
+const find = env => { for (const k of ['BOT_TOKEN', ...Object.keys(env)]) if (typeof env[k] === 'string' && TOKEN.test(env[k].trim())) return env[k].trim(); return ''; };
+
 const enc = new TextEncoder();
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 async function hmac(key, msg) {
@@ -67,7 +71,11 @@ async function update(u, env) {
   if (!r.ok) await tg(env, 'sendAnimation', { ...msg, reply_markup: { inline_keyboard: [[open]] } });
 }
 async function setup(origin, env) {
-  if (!env.BOT_TOKEN) return ['Token hali yozilmagan', 'Cloudflare’da shu Worker sozlamalaridan Variables and Secrets bo‘limiga BOT_TOKEN nomli Secret qo‘shing, keyin shu sahifani yangilang.'];
+  if (!env.BOT_TOKEN) {
+    if (Object.keys(env).some(k => TOKEN.test(k.trim()))) return ['Token nom maydoniga yozilgan', 'O‘sha qatorni o‘chiring. Qaytadan qo‘shib, nomiga BOT_TOKEN, qiymatiga tokenni yozing.'];
+    if (typeof env.RAW === 'string' && env.RAW.trim()) return ['BOT_TOKEN qiymati tokenga o‘xshamaydi', 'Token raqamlar, ikki nuqta va harflardan iborat, masalan 123456789:AA… To‘liq nusxalab, qaytadan yozing.'];
+    return ['Token hali yetib kelmadi', 'U Settings sahifasidagi eng yuqori Variables and Secrets bo‘limida turishi kerak. Pastdagi Build bo‘limiga yozilsa, bot uni ko‘rmaydi. Qo‘shgandan keyin Deploy bosilsin va shu sahifa yangilansin.'];
+  }
   const me = await tg(env, 'getMe'); if (!me.ok) return ['Token noto‘g‘ri', 'BotFather bergan tokenni qayta nusxalab, BOT_TOKEN qiymatini almashtiring.'];
   const w = await tg(env, 'setWebhook', { url: origin + '/tg', secret_token: await hookKey(env), allowed_updates: ['message', 'inline_query'] });
   if (!w.ok) return ['Botni ulab bo‘lmadi', String(w.description || '')];
@@ -81,7 +89,8 @@ const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&g
 const page = ([h, p]) => new Response(`<!doctype html><html lang="uz"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Soqqa boti</title><body style="margin:0;min-height:100vh;display:grid;place-content:center;gap:12px;padding:24px;box-sizing:border-box;background:#1fb0aa;color:#07262d;font:18px/1.5 system-ui,sans-serif;text-align:center"><h1 style="margin:0;font-size:32px;line-height:1.15">${esc(h)}</h1><p style="margin:0;max-width:44ch">${esc(p)}</p>`, { headers: { 'content-type': 'text/html;charset=utf-8', 'cache-control': 'no-store' } });
 
 export default {
-  async fetch(req, env, ctx) {
+  async fetch(req, all, ctx) {
+    const env = { ...all, RAW: all.BOT_TOKEN, BOT_TOKEN: find(all) };
     const url = new URL(req.url), cors = { 'access-control-allow-origin': new URL(env.SITE).origin, 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400', vary: 'origin' };
     if (url.pathname === '/invite') {
       if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
