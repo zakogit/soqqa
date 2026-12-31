@@ -14,7 +14,17 @@ const SK=[
  {n:'Olov',s:22,t:'swirl',a:'#ffd84d',b:'#c81e0a',c:['#ff7a1a','#fff3a6']},
  {n:'Oltin',s:40,t:'steel',a:'#fff3b0',b:'#a06a00',c:['#7a4b00','#ffd24a','#e0a010']},
  {n:'Muz',d:3,t:'eye',a:'#f2fdff',b:'#6fb7dc',c:['#ffffff','#bfeaff']},
- {n:'Kamalak',d:7,t:'atlas',a:'#ffffff',b:'#7a3cc8',c:['#ff4d4d','#ffb800','#23b35f','#2f7bff']}];
+ {n:'Kamalak',d:7,t:'atlas',a:'#ffffff',b:'#7a3cc8',c:['#ff4d4d','#ffb800','#23b35f','#2f7bff']},
+ /* p: pullik (narxi bot/worker.js da), g: narx kelguncha ko‘rsatiladigan qiymat, fx: dumalagandagi izi. Faqat ko‘rinish, kuchi bir xil */
+ {n:'Paxta',p:'paxta',g:50,fx:'paxta',t:'paxta',a:'#5b93ff',b:'#061c74',c:['#ffffff','#ffd24a','#dbe8ff'],x:'Choynakdagi paxtagul naqshi. Dumalaganda oq momiq iz qoldiradi.'},
+ {n:'So‘zana',p:'suzani',g:50,fx:'suzani',t:'suzani',a:'#fffaf0',b:'#d9a878',c:['#c4122f','#1d3f8f','#f2a81d','#2c7a4b'],x:'Buvining so‘zanasidagi gullar. Ortidan gulbarglar to‘kiladi.'},
+ {n:'Kahkashon',p:'kahkashon',g:100,fx:'kahkashon',t:'galaxy',a:'#9a6bff',b:'#0d0730',c:['#ff7ad9','#6fe3ff','#ffffff'],x:'Shisha ichida butun galaktika. Ortidan yulduzlar uchadi.'}];
+/* maxsus soqqaning izi: k 0..1 eskirishi, j tartib raqami, z soqqa radiusi */
+function spark(c,f,x,y,k,j,z){const w=j*2.4,d=z*(.25+k*.9),u=x+Math.cos(w)*d*.6,v=y+Math.sin(w)*d*.6;c.save();c.translate(u,v);
+  if(f==='paxta'){c.globalAlpha=(1-k)*.85;c.fillStyle=j%3?'#ffffff':'#a9c8ff';for(let i=0;i<3;i++){c.beginPath();c.arc(Math.cos(i*2.1+w)*z*.16,Math.sin(i*2.1+w)*z*.16,z*(.2+.12*k),0,7);c.fill()}}
+  else if(f==='suzani'){c.globalAlpha=1-k*k;c.rotate(w+k*2.5);c.fillStyle=['#c4122f','#f2a81d','#1d3f8f','#c4122f','#2c7a4b'][j%5];c.beginPath();c.moveTo(0,-z*.34);c.bezierCurveTo(z*.26,-z*.12,z*.18,z*.24,0,z*.3);c.bezierCurveTo(-z*.18,z*.24,-z*.26,-z*.12,0,-z*.34);c.fill()}
+  else{const s=z*(.42-.3*k)*(j%3?.7:1.15);c.globalAlpha=1-k;c.rotate(k*1.2);c.fillStyle=['#fff','#6fe3ff','#ff9be4'][j%3];c.beginPath();for(let i=0;i<8;i++){const q=i&1?s*.24:s;c.lineTo(Math.cos(i*Math.PI/4)*q,Math.sin(i*Math.PI/4)*q)}c.fill()}
+  c.restore()}
 const TG=[['#ff8a5c','#b3260f'],['#ffe066','#c97a00'],['#8fe388','#1c7a3a'],['#7fd0ff','#1657b8'],['#f49ad2','#a01773'],['#c7b2ff','#5a35b8'],['#9ff0e2','#0e8a82']].map((p,i)=>({t:i%2?'eye':'swirl',a:p[0],b:p[1],c:['#ffffffcc','#ffffff77']}));
 const OC=[['#fff3d8','#cda66a'],['#ff8a70','#b3301a'],['#fff3d8','#cda66a'],['#7fd8ff','#1c64b4'],['#ffe27a','#cf8a00']];
 function shadow(c,r,k=1){const g=c.createRadialGradient(r*.42,r*.5,r*.2,r*.42,r*.5,r*1.12*k);g.addColorStop(0,'#1c0d0499');g.addColorStop(.75,'#1c0d0455');g.addColorStop(1,'#1c0d0400');c.fillStyle=g;c.beginPath();c.arc(r*.42,r*.5,r*1.12*k,0,7);c.fill()}
@@ -32,6 +42,13 @@ function marble(c,x,y,r,s,ph=0,dir=0,shade=1){
   else if(s.t==='star'){c.scale(.45+.55*Math.abs(Math.cos(ph)),1);c.fillStyle=s.c[0];for(let q=0;q<2;q++){c.rotate(Math.PI/4);c.fillRect(-r*.42,-r*.42,r*.84,r*.84)}c.fillStyle=s.b;c.beginPath();c.arc(0,0,r*.3,0,7);c.fill();c.fillStyle=s.c[1];c.beginPath();c.arc(0,0,r*.15,0,7);c.fill()}
   else if(s.t==='melon'){c.strokeStyle=s.c[0];c.lineWidth=r*.17;c.lineJoin='round';for(let i=-3;i<4;i++){const u=wrap(i*r*.5+ph*r*.4,r*1.75);c.beginPath();c.moveTo(u*.35,-r);for(let j=1;j<8;j++)c.lineTo(u*(1-((j-4)/5)**2)+(j&1?r*.07:-r*.07),-r+j*r/4);c.lineTo(u*.35,r);c.stroke()}}
   else if(s.t==='doppi'){for(let i=0;i<4;i++){c.save();c.rotate(i*Math.PI/2+ph*.5);c.translate(0,-r*.5);c.fillStyle=s.c[0];c.beginPath();c.moveTo(-r*.05,r*.26);c.bezierCurveTo(-r*.34,r*.05,-r*.16,-r*.32,r*.16,-r*.26);c.bezierCurveTo(-r*.02,-r*.16,r*.2,r*.06,-r*.05,r*.26);c.fill();c.restore()}c.strokeStyle=s.c[1];c.lineWidth=r*.05;c.beginPath();c.moveTo(-r,0);c.lineTo(r,0);c.moveTo(0,-r);c.lineTo(0,r);c.stroke()}
+  else if(s.t==='paxta'){const o=wrap(ph*r*.55,r*1.5);c.strokeStyle=s.c[1];c.lineWidth=r*.07;for(const y of[-.74,.74]){c.beginPath();c.moveTo(-r,r*y);c.lineTo(r,r*y);c.stroke()}
+    for(const u of[o-r*1.5,o,o+r*1.5]){c.save();c.translate(u,0);c.fillStyle=s.c[1];for(let i=0;i<5;i++){c.save();c.rotate(i*1.2566+.63);c.beginPath();c.moveTo(-r*.09,0);c.lineTo(0,-r*.62);c.lineTo(r*.09,0);c.fill();c.restore()}
+      for(let i=0;i<5;i++){const q=i*1.2566-Math.PI/2;c.fillStyle=s.c[i&1?2:0];c.beginPath();c.arc(Math.cos(q)*r*.27,Math.sin(q)*r*.27,r*.25,0,7);c.fill()}c.fillStyle=s.c[0];c.beginPath();c.arc(0,0,r*.2,0,7);c.fill();c.strokeStyle='#0b2f9a55';c.lineWidth=r*.035;for(let i=0;i<5;i++){const q=i*1.2566-Math.PI/2+.63;c.beginPath();c.moveTo(0,0);c.lineTo(Math.cos(q)*r*.42,Math.sin(q)*r*.42);c.stroke()}c.restore()}}
+  else if(s.t==='suzani'){const o=wrap(ph*r*.55,r*1.3),gul=(x,y,z)=>{c.save();c.translate(x,y);c.fillStyle=s.c[0];for(let i=0;i<10;i++){c.save();c.rotate(i*.6283);c.beginPath();c.ellipse(0,-z*.72,z*.2,z*.32,0,0,7);c.fill();c.restore()}for(const[q,w]of[[0,.66],[2,.5],[1,.38],[0,.18]]){c.fillStyle=s.c[q];c.beginPath();c.arc(0,0,z*w,0,7);c.fill()}c.restore()};
+    c.strokeStyle=s.c[3];c.lineWidth=r*.08;c.lineCap='round';for(const m of[-1,1])for(const u of[o-r*1.3,o,o+r*1.3]){c.beginPath();c.moveTo(u+r*.65,m*r*.1);c.quadraticCurveTo(u+r*.35,m*r*.72,u-r*.1,m*r*.86);c.stroke()}for(const u of[o-r*1.3,o,o+r*1.3]){gul(u,0,r*.6);gul(u+r*.65,-r*.78,r*.3);gul(u+r*.65,r*.78,r*.3)}}
+  else if(s.t==='galaxy'){c.save();c.scale(1,.72);c.rotate(ph*.55);c.lineCap='round';for(let m=0;m<2;m++)for(let i=0;i<54;i++){const q=i*.083+m*Math.PI,d=r*(.1+i*.0185),u=i/54;c.globalAlpha=.3*(1-u*.75);c.fillStyle=s.c[m];c.beginPath();c.arc(Math.cos(q)*d,Math.sin(q)*d,r*(.24-u*.1),0,7);c.fill();c.globalAlpha=.4*(1-u);c.fillStyle='#fff';c.beginPath();c.arc(Math.cos(q)*d,Math.sin(q)*d,r*.05,0,7);c.fill()}c.restore();
+    c.fillStyle='#fff';c.globalAlpha=.95;c.beginPath();c.arc(0,0,r*.15,0,7);c.fill();for(let i=0;i<16;i++){const q=i*2.4+1,d=r*.23*Math.sqrt(i+1);c.globalAlpha=.55+.45*Math.sin(ph*3+i);c.beginPath();c.arc(wrap(Math.cos(q)*d+ph*r*.3,r),Math.sin(q)*d,r*(i%4?.03:.055),0,7);c.fill()}c.globalAlpha=1}
   c.restore();
   if(s.t==='steel'){g=c.createLinearGradient(0,-r,0,r);g.addColorStop(0,'#fff');g.addColorStop(.46,s.c[1]);g.addColorStop(.5,s.c[0]);g.addColorStop(.72,s.c[2]);g.addColorStop(1,'#f0c890');c.fillStyle=g;c.globalAlpha=.85;c.fillRect(-r,-r,2*r,2*r);c.globalAlpha=1}
   g=c.createRadialGradient(-r*.1,-r*.15,r*.55,0,0,r);g.addColorStop(0,'#0000');g.addColorStop(1,'#03121c88');c.fillStyle=g;c.fillRect(-r,-r,2*r,2*r);

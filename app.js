@@ -36,7 +36,7 @@ function ball(go){const c=$('ball'),e=tabs.find(x=>x.hasAttribute('aria-current'
 function arrive(v){
   if(v==='bugun'){popIn($('sn'),420);document.querySelectorAll('#days .f').forEach((e,i)=>popIn(e,360,80+i*60,-16));[...$('tasks').children].forEach((e,i)=>{an(e,[{transform:'translateX(28px)',opacity:0},{transform:'none',opacity:1}],340,{delay:i*60,easing:'cubic-bezier(.2,.9,.3,1)'});const b=e.querySelector('i');an(b,[{width:0},{width:b.style.width}],700,{delay:200+i*60,easing:'cubic-bezier(.2,.8,.2,1)'})})}
   if(v==='yol')$('yolg').querySelectorAll('button').forEach((e,i)=>popIn(e,320,(i%4)*45+(i>>2)*25,12));
-  if(v==='kolleksiya'){[...$('sk').children].forEach((e,i)=>roll(e.firstChild,shelfInk(e.firstChild,SK[i]),-90-i%3*26,620,i*35));$('stat').querySelectorAll('b').forEach((e,i)=>popIn(e,380,260+i*60,10))}}
+  if(v==='kolleksiya'){[...$('sh').children].forEach((e,i)=>popIn(e,380,i*70,14));[...$('sk').children].forEach((e,i)=>roll(e.firstChild,shelfInk(e.firstChild,SK[i]),-90-i%3*26,620,i*35));$('stat').querySelectorAll('b').forEach((e,i)=>popIn(e,380,260+i*60,10))}}
 /* ---------- bo‘limlar (tab bar) ---------- */
 const VC={oyin:'#1fb0aa',bugun:'#ffd12e',yol:'#e0a462',kolleksiya:'#0a3a43',qoidalar:'#c9efec'},VW=Object.keys(VC),tabs=[...document.querySelectorAll('nav a')],seen=()=>document.body.dataset.v==='oyin';
 function view(v){const ch=document.body.dataset.v!==v;document.body.dataset.v=v;for(const i of VW)$(i).hidden=i!==v;$('rejada').hidden=document.querySelector('footer').hidden=v!=='qoidalar';
@@ -53,8 +53,9 @@ const rule=n=>{an(ra[n],[{transform:'translateX(18px)',opacity:.2},{transform:'n
 /* ---------- profil ---------- */
 const P=Object.assign({wins:store.get('wins',0),plays:0,row:0,best:0,top:0,stars:[],streak:0,long:0,last:0},store.get('p',{}));
 const save=()=>{store.set('p',P);cloud()},stars=()=>P.stars.reduce((a,b)=>a+(b||0),0),dayN=()=>{const d=new Date();return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)},day=()=>{const d=new Date();return d.getFullYear()*1e4+(d.getMonth()+1)*100+d.getDate()};
-const open=s=>s.w!=null?s.w<=P.wins:s.s!=null?s.s<=stars():s.d<=P.long;
-let known=SK.map(open),skin=store.get('skin',0),mute=store.get('mute',false);if(!SK[skin]||!known[skin])skin=0;
+let OWN=new Set(store.get('own',[])); /* sotib olinganlar: ro‘yxat bot xizmatidan keladi, bu yerdagi nusxasi internetsiz payt uchun */
+const open=s=>s.p?OWN.has(s.p):s.w!=null?s.w<=P.wins:s.s!=null?s.s<=stars():s.d<=P.long;
+let known=SK.map(open),skin=store.get('skin',0),mute=store.get('mute',false);const want=skin;if(!SK[skin]||!known[skin])skin=0;
 /* Telegram xotirasi: natija telefon almashsa ham qoladi */
 let ct=0;const cloudOk=()=>TW&&TW.isVersionAtLeast?.('6.9')&&TW.CloudStorage;
 function cloud(){if(!cloudOk())return;clearTimeout(ct);ct=setTimeout(()=>{try{TW.CloudStorage.setItem('p',JSON.stringify({p:P,s:skin}),()=>{})}catch{}},1200)}
@@ -79,10 +80,10 @@ const TIER=[1,3,4],side=()=>G.opp==='net'?N.side:G.opp==='link'?LK.me:0,hot2=()=
 const mine=()=>G&&!G.over&&!G.watch&&!Q.length&&(hot2()||G.cur===side()),tier=()=>G.st!=null?STG[G.st].l:TIER[cfg.lvl];
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1),pair=(me,o)=>me?[o,t('Siz')]:[t('Siz'),o];
 const names=()=>cfg.opp==='net'&&G.opp!=='net'?[t('Siz'),t('Raqib')]:G.opp==='two'?G.tn||[t('1-o‘yinchi'),t('2-o‘yinchi')]:G.opp==='bot'?[t('Siz'),G.st!=null?t(STG[G.st].n):t('Bot')]:G.opp==='net'?pair(N.side,N.on):G.opp==='link'?pair(LK.me,LK.n[1-LK.me]?cap(LK.n[1-LK.me]):t('Do‘stingiz')):[t('5 otish')+' · '+t(MN[G.map]),''];
-const skinOf=p=>G.opp==='two'?SK[p?1:skin===1?0:skin]:G.opp==='net'?SK[p===N.side?skin:N.os]:p===side()?SK[skin]:SK[skin===4?3:4];
+const skinOf=p=>G.opp==='two'?SK[p?1:skin===1?0:skin]:G.opp==='net'?SK[p===N.side?skin:N.os]:p===side()?G.watch&&SK[G.ws]||SK[skin]:G.opp==='link'&&LK.os!==skin&&SK[LK.os]||SK[skin===4?3:4];
 function say(s){const e=$('msg').firstChild;if(s&&s!==e.textContent)an(e,[{transform:'translateY(-14px) scale(.9)',opacity:0},{transform:'none',opacity:1}],280);e.textContent=s}
 /* yutib olingan soqqa maydondan uchib, hisobga tushadi */
-let FL=[],lit=-1;
+let FL=[],lit=-1,TRL=[],trj=0;
 function fly(d,i){const s=FL.shift(),r=d.getBoundingClientRect(),f=cv.getBoundingClientRect();if(!r.width)return;const x=s?f.left+Math.min(960,Math.max(40,s[0]))/W*f.width-r.left:0,y=s?f.top+Math.min(1080,Math.max(40,s[1]))/H*f.height-r.top:-24;
   an(d,[{transform:`translate(${x}px,${y}px) scale(2.1)`},{transform:`translate(${x*.35}px,${y*.45-26}px) scale(1.8)`,offset:.5},{transform:'none',offset:.8},{transform:'translateY(-5px)',offset:.9},{transform:'none'}],s?760:460,{delay:i*110,easing:'cubic-bezier(.45,.05,.4,1)'})}
 function hud(){const nm=names(),solo=G.opp==='solo';$('yard').classList.toggle('solo',solo);$('p1').style.display=solo?'none':'';
@@ -146,7 +147,7 @@ function finish(){
     b:[won&&nx?[t('Keyingi raqib'),()=>stage(i+1)]:[t('Yana urinish'),()=>stage(i)],...(won&&nx?[[t('Yana urinish'),()=>stage(i)]]:[]),...take]})}
   const B=[[t('Yana o‘ynash'),fresh],...take];if(G.opp==='link'&&LK.mineLast)B.unshift(...sends(t('Natijani yuborish'),'Soqqa: o‘yin tugadi. Mana natija: {u}',()=>({u:linkUrl(),e:1})));
   card({h:won?t('Yutdingiz!'):t('Bu safar raqib yutdi'),d:score+(won?extra||nextUp():' '+t('Hech narsa yo‘qotmadingiz.')),snd:won,art:nw>=0?SK[nw]:0,b:B})}
-const nextUp=()=>{const s=SK.find(s=>s.w>P.wins);return s?' '+t('Keyingi soqqagacha g‘alaba: {n}.',{n:s.w-P.wins}):''};
+const nextUp=()=>{const s=SK.find(s=>!s.p&&s.w>P.wins);return s?' '+t('Keyingi soqqagacha g‘alaba: {n}.',{n:s.w-P.wins}):''};
 /* Telegramga yuborish: bot ichida o‘sha yerda, saytda oddiy havola orqali */
 const tme=(k,v)=>`https://t.me/share/url?url=${encodeURIComponent(v.u)}&text=${encodeURIComponent(t(k,{...v,u:''}).replace(/[:\s]+$/,''))}`;
 /* GIF va tugmali post: bot xizmati (config.js dagi SOQQA_API) tayyorlaydi. Ishlamasa, oddiy havola yuboriladi */
@@ -181,8 +182,10 @@ $('tb').onclick=()=>{sound();tourBegin()};$('tn').value=store.get('tn','');
 const CY2={а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'yo',ж:'j',з:'z',и:'i',й:'y',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'x',ц:'s',ч:'ch',ш:'sh',щ:'sh',ы:'i',э:'e',ю:'yu',я:'ya',ў:'o',қ:'q',ғ:'g',ҳ:'h'};
 const ascii=s=>[...s.toLowerCase()].map(c=>CY2[c]??c).join('').replace(/[^a-z0-9]/g,'').slice(0,10)||'x',nick=()=>ascii($('nick').value);
 const url=k=>BOT&&k.length<=512?`https://t.me/${BOT}?startapp=${k}`:SITE+'#'+k;
-const linkUrl=()=>{LK.n[LK.me]=nick();return url(`t${ENG}-${G.mode}${G.map}-${G.seed.toString(36)}-${LK.n[0]||'x'}-${LK.n[1]||'x'}-${G.log.length.toString(36)}-${G.log.join('')}`)};
-const ghostUrl=()=>url(`g${ENG}-${G.mode}${G.map}-${G.seed.toString(36)}-${nick()}-${G.log.join('')}`);
+/* do‘stingiz sizning soqqangizni ko‘radi */
+const sfx=()=>skin?'_s'+skin.toString(36):'',skinIn=s=>parseInt(/_s([0-9a-z]{1,2})(?![0-9a-z])/.exec(s)?.[1],36);
+const linkUrl=()=>{LK.n[LK.me]=nick();return url(`t${ENG}-${G.mode}${G.map}-${G.seed.toString(36)}-${LK.n[0]||'x'}-${LK.n[1]||'x'}-${G.log.length.toString(36)}-${G.log.join('')}${sfx()}`)};
+const ghostUrl=()=>url(`g${ENG}-${G.mode}${G.map}-${G.seed.toString(36)}-${nick()}-${G.log.join('')}${sfx()}`);
 function handOver(){card({h:t('Navbat do‘stingizda'),d:t('Havolani unga yuboring. U ochganda otishlaringizni ko‘radi, keyin o‘zi otadi.'),b:sends(t('Telegramda yuborish'),'Soqqa: navbat senda! {u}',()=>({u:linkUrl()}))})}
 const bad=()=>{const x=t('Bu havola to‘liq emas yoki eski. Do‘stingizdan qayta so‘rang.');$('ls').textContent=x;toast(x)};
 function openLink(s){
@@ -191,10 +194,10 @@ function openLink(s){
     const S=(m[8].match(/.{7}/g)||[]).slice(0,200).map(dec);if(+m[1]!==ENG||!S.length||S.includes(null)||m[8].length!==parseInt(m[7],36)*7){idle('');bad();return true}
     let g=newGame(m[2],'link',parseInt(m[4],36),0,m[3]),from=copy(g),i0=0,A=from,B=S;
     for(let i=0;i<S.length;i++){if(g.over){idle('');bad();return true}const w=g.cur;[g]=dry(g,S[i]);if(g.cur!==w||g.over||i===S.length-1){A=from;B=S.slice(i0,i+1);from=copy(g);i0=i+1}}
-    const lastWho=A.cur;LK={me:1-lastWho,n:[m[5]==='x'?'':m[5],m[6]==='x'?'':m[6]]};start(A,B);say(t('Do‘stingizning otishlarini ko‘ring'));return true}
+    const lastWho=A.cur;LK={me:1-lastWho,n:[m[5]==='x'?'':m[5],m[6]==='x'?'':m[6]],os:skinIn(s)};start(A,B);say(t('Do‘stingizning otishlarini ko‘ring'));return true}
   m=/g(\d)-([dco])([hmbt])-([0-9a-z]{1,6})-([a-z0-9]{1,10})-((?:[0-9a-z]{7}){1,5})(?![0-9a-z])/.exec(s);
   if(m){leave();const S=m[6].match(/.{7}/g).map(dec);Object.assign(cfg,{opp:'solo',mode:m[2],map:m[3],seed:parseInt(m[4],36),who:m[5]==='x'?'':m[5]});sync();if(+m[1]!==ENG||S.includes(null)){cfg.goal=null;fresh();return true}
-    const g=newGame(m[2],'solo',cfg.seed,0,m[3]);let k=copy(g);for(const x of S)if(!k.over)[k]=dry(k,x);cfg.goal=k.sc[0];g.watch=cfg.who?cap(cfg.who):t('Do‘stingiz');start(g,S);soloText();return true}
+    const g=newGame(m[2],'solo',cfg.seed,0,m[3]);let k=copy(g);for(const x of S)if(!k.over)[k]=dry(k,x);cfg.goal=k.sc[0];g.watch=cfg.who?cap(cfg.who):t('Do‘stingiz');g.ws=skinIn(s);start(g,S);soloText();return true}
   m=/#m-(d)-(\d{1,9})-(\d{1,2})$/.exec(s);if(m){Object.assign(cfg,{opp:'solo',mode:'d',map:'h',seed:+m[2],goal:+m[3],who:''});sync();fresh();return true}
   m=/#x-(\d{4})$/.exec(s);if(m){cfg.opp='net';sync();$('code').value=m[1];idle(t('Ulanmoqda…'));enter(m[1],false);return true}
   if(/(^|[#=])[tg]\d-/.test(s)){leave();cfg.opp='link';sync();idle('');bad();return true}
@@ -208,7 +211,7 @@ function size(){const w=cv.clientWidth;if(!w)return;const d=Math.min(devicePixel
 function kick(){if(!raf)raf=requestAnimationFrame(frame)}
 function frame(n){raf=0;if(!G)return;
   if(phase==='move'){if(!last)last=n;acc+=Math.min(.05,(n-last)/1000);last=n;while(acc>=DT){acc-=DT;step(G,ev);if(still(G)){acc=0;for(const b of G.bs)if(b.out&&!b.gone)puff(b.x,b.y,8);const k=tok;setTimeout(()=>k===tok&&done(),160);phase='rest';break}}}
-  draw(n);if(phase==='move'||fx.length||performance.now()-born<720)kick()}
+  draw(n);if(phase==='move'||fx.length||TRL.length||performance.now()-born<720)kick()}
 function puff(x,y,n,txt){const t0=performance.now();for(let i=0;i<n;i++)fx.push({x,y,a:i*2.4,d:20+i*5%40,t:t0});if(txt)fx.push({x,y,txt,t:t0});kick()}
 function ev(k,b,s){if(k==='hit')tick(s);else if(k==='wall')tick(s*.35);else if(k==='fall'){thud();b.me?puff(b.x,b.y,8):puff(HO[b.hole][0],HO[b.hole][1],9,'+'+VAL[b.hole])}else{if(!b.me)FL.push([b.x,b.y]);puff(Math.min(W-60,Math.max(60,b.x)),Math.max(70,b.y),7,'+1')}}
 function draw(n){
@@ -217,10 +220,11 @@ function draw(n){
   const s=shooter(G);
   if(phase==='aim'&&s&&!aim){cx.strokeStyle='#ffd12e';cx.lineWidth=5;cx.beginPath();cx.arc(s.x,s.y,42+6*Math.sin(n/260),0,7);cx.stroke()}
   if(aim&&s)aimer(s);
+  {const q=performance.now();TRL=TRL.filter(e=>q-e.t<620);for(const e of TRL)spark(cx,e.f,e.x,e.y,(q-e.t)/620,e.j,RS)}
   const age=performance.now()-born,fall=age<700&&phase!=='move'&&!calm.matches;
   for(const o of G.bs){if(o.gone)continue;if(o.vx||o.vy)o.dir=Math.atan2(o.vy,o.vx);let b=o;
     if(fall&&!o.me){const k=Math.min(1,Math.max(0,(age-o.c*34)/330));if(!k)continue;const q=k<.7?(k/.7)**2:1-Math.sin((k-.7)/.3*3.14)*.09;b={...o,y:o.y-(1-q)*170,r:o.r*(1+(1-q)*.35)}}
-    if(b.me)marble(cx,b.x,b.y,b.r,skinOf(b.me-1),b.ph,b.dir);else if(G.mode==='o')oshiq(cx,b.x,b.y,b.r*1.1,OC[b.c%5],b.ph*.8);else marble(cx,b.x,b.y,b.r,TG[b.c%7],b.ph,b.dir)}
+    if(b.me){const s=skinOf(b.me-1),z=TRL[TRL.length-1];if(s.fx&&phase==='move'&&!calm.matches&&b.vx*b.vx+b.vy*b.vy>8000&&(!z||(z.x-b.x)**2+(z.y-b.y)**2>380))TRL.push({x:b.x,y:b.y,t:performance.now(),j:trj++,f:s.fx});marble(cx,b.x,b.y,b.r,s,b.ph,b.dir)}else if(G.mode==='o')oshiq(cx,b.x,b.y,b.r*1.1,OC[b.c%5],b.ph*.8);else marble(cx,b.x,b.y,b.r,TG[b.c%7],b.ph,b.dir)}
   if(phase==='aim'&&s&&!drag&&!aim&&!store.get('tut',0))hand(s,n);
   const now=performance.now();fx=fx.filter(f=>now-f.t<(f.txt?900:600));
   for(const f of fx){const k=(now-f.t)/(f.txt?900:600);if(f.txt){cx.globalAlpha=1-k*k;cx.font='900 58px Unbounded,Rubik,sans-serif';cx.textAlign='center';cx.lineWidth=10;cx.lineJoin='round';cx.strokeStyle='#07262d';cx.strokeText(f.txt,f.x,f.y-30-k*50);cx.fillStyle='#ffd12e';cx.fillText(f.txt,f.x,f.y-30-k*50)}
@@ -274,10 +278,34 @@ $('snd').onclick=()=>{mute=!mute;store.set('mute',mute);snd();sound();tick(900)}
 /* ---------- kolleksiya ---------- */
 function pick(i){skin=i;store.set('skin',i);cloud();N&&N.room&&N.room.presence({sk:i});shelf();logo();ball(false);spin(SP.x,SP.y);kick()}
 const shelfInk=(c,s)=>p=>{const x=c.getContext('2d');x.clearRect(0,0,260,260);marble(x,130,116,88,s,.35+p,.55)};
-function shelf(){$('sk').replaceChildren(...SK.map((s,i)=>{const b=document.createElement('button'),lock=!open(s);b.setAttribute('aria-pressed',i===skin);if(lock)b.setAttribute('aria-disabled',true);
+function shelf(){shop();$('sk').replaceChildren(...SK.filter(s=>!s.p).map((s,i)=>{const b=document.createElement('button'),lock=!open(s);b.setAttribute('aria-pressed',i===skin);if(lock)b.setAttribute('aria-disabled',true);
   b.innerHTML='<canvas width="260" height="260"></canvas><b></b><span></span>';b.children[1].textContent=t(s.n);b.children[2].textContent=i===skin?t('Tanlangan'):!lock?t('Tanlash'):s.w!=null?t('{n} g‘alaba',{n:s.w}):s.s!=null?t('{n} yulduz',{n:s.s}):t('{n} kun ketma-ket',{n:s.d});shelfInk(b.firstChild,s)(0);b.onclick=()=>{sound();if(lock)return void shake(b);pick(i);const n=$('sk').children[i];roll(n.firstChild,shelfInk(n.firstChild,s),-150,900,0,true);nudge(n,1.07);tick(700)};return b}))}
 function stat(){$('stat').replaceChildren(...[[P.plays,'partiya'],[P.wins,'g‘alaba'],[P.best,'eng uzun g‘alabalar seriyasi'],[P.top,'bitta otishda eng ko‘p']].map(([n,s])=>{const d=document.createElement('div');d.innerHTML='<b></b><span></span>';d.firstChild.textContent=n;d.lastChild.textContent=t(s);return d}))}
 function logo(p=0){const c=$('lg').getContext('2d');c.clearRect(0,0,75,75);marble(c,37,37,35,SK[skin],.3+p,.5,0)}
+/* ---------- do‘kon: maxsus soqqalar Telegram Stars’ga ---------- */
+const STR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3 6.6 7.2.8-5.4 4.8 1.6 7.1L12 17.6 5.6 21.3l1.6-7.1L1.8 9.4 9 8.6z"/></svg>';
+let SHOP={goods:{},open:false},BI=-1,braf=0;const price=s=>SHOP.goods[s.p]||s.g;
+async function api(path,b){const c=new AbortController(),z=setTimeout(()=>c.abort(),9000);try{const r=await fetch(API+path,{method:'POST',headers:{'content-type':'application/json'},signal:c.signal,body:JSON.stringify({d:TW.initData,l:L,...b})});return await r.json()}catch{return null}finally{clearTimeout(z)}}
+async function shopLoad(){if(!TW||!API)return;const r=await api('/shop');if(!Array.isArray(r?.own))return;SHOP={goods:r.goods||{},open:!!r.open,terms:r.terms};OWN=new Set(r.own);store.set('own',r.own);known=SK.map(open);
+  if(!known[skin])pick(0);else if(skin===0&&SK[want]?.p&&known[want]&&!shopLoad.did)pick(want);else shelf();shopLoad.did=true;buyUI()}
+function shop(){$('shop').hidden=!BOT;$('sh').replaceChildren(...SK.map((s,i)=>[s,i]).filter(x=>x[0].p).map(([s,i])=>{const b=document.createElement('button'),o=OWN.has(s.p);b.setAttribute('aria-pressed',i===skin);b.innerHTML='<canvas width="260" height="260"></canvas><b></b><span class="pr"></span>';b.children[1].textContent=t(s.n);const p=b.children[2];if(o){p.className='pr own';p.textContent=i===skin?t('Tanlangan'):t('Tanlash')}else p.innerHTML=STR+price(s);
+  shelfInk(b.firstChild,s)(0);b.onclick=()=>{sound();if(!o)return buyOpen(i);pick(i);const n=[...$('sh').children][SK.filter(x=>x.p).indexOf(s)];roll(n.firstChild,shelfInk(n.firstChild,s),-150,900,0,true);nudge(n,1.07);tick(700)};return b}))}
+/* ko‘rish oynasi: soqqa qumda dumalab, izini ko‘rsatadi */
+function buyOpen(i){BI=i;$('buy').hidden=false;const s=SK[i];$('bn').textContent=t(s.n);$('bd').textContent=t(s.x);buyUI();an($('buy').firstChild,[{transform:'translateY(40px) scale(.92)',opacity:0},{transform:'none',opacity:1}],380);$('bx').focus({preventScroll:true});
+  const c=$('bc'),x=c.getContext('2d'),g=document.createElement('canvas');g.width=880;g.height=440;const q=g.getContext('2d');q.scale(1.46,1.46);q.translate(-199,-304);ground(q,'d','h');let T=[],n=0,ph=0,px=0,py=0;const t0=performance.now();cancelAnimationFrame(braf);
+  const f=()=>{if(BI!==i)return;const m=performance.now(),k=calm.matches?.6:(m-t0)/1000*1.5+3.6,X=430+225*Math.cos(k),Y=250+92*Math.sin(2*k),dx=X-px,dy=Y-py;if(n){ph+=Math.hypot(dx,dy)/74}x.drawImage(g,0,0);
+    if(n&&!calm.matches&&(!T.length||(T[T.length-1].x-X)**2+(T[T.length-1].y-Y)**2>900))T.push({x:X,y:Y,t:m,j:n});T=T.filter(e=>m-e.t<900);for(const e of T)spark(x,s.fx,e.x,e.y,(m-e.t)/900,e.j,62);marble(x,X,Y,74,s,ph,n?Math.atan2(dy,dx):0);px=X;py=Y;n++;if(!calm.matches)braf=requestAnimationFrame(f)};f()}
+function buyClose(){if(BI<0)return;BI=-1;$('buy').hidden=true}
+function buyUI(){if(BI<0)return;const s=SK[BI],b=$('bb'),o=OWN.has(s.p),n=price(s);delete b.dataset.w;b.innerHTML=o||TW&&!SHOP.open?'':STR+'<span></span>';(b.lastChild||b).textContent=o?t('Tanlash'):!TW?t('{n} yulduz, Telegramda olish',{n}):SHOP.open?t('{n} yulduzga olish',{n}):t('Tez orada ochiladi');
+  b.classList.toggle('alt',!o&&!!TW&&!SHOP.open);$('bt').innerHTML='';if(!o){const u=SHOP.terms;$('bt').append(t('Faqat ko‘rinishi farq qiladi, kuchi bir xil. 7 kun ichida botda /paysupport orqali qaytarsa bo‘ladi.')+' ');if(u&&TW){const e=document.createElement('a');e.href=u;e.textContent=t('Sotib olsangiz, shartlarga rozisiz.');e.onclick=q=>{q.preventDefault();TW.openLink(u+'?l='+L)};$('bt').append(e)}}}
+$('bb').onclick=async e=>{e.preventDefault();sound();const i=BI,s=SK[i],b=$('bb');if(i<0||b.dataset.w)return;if(OWN.has(s.p)){pick(i);buyClose();return}
+  if(!TW){window.open('https://t.me/'+BOT+'?startapp=shop'+(L==='uz'?'':'_'+L),'_blank','noopener');return}if(!SHOP.open)return;
+  b.dataset.w=1;b.textContent=t('Tayyorlanmoqda…');const r=await api('/buy',{id:s.p});if(r?.error==='own'){await shopLoad();return}
+  if(!r?.url){toast(t('Ulanib bo‘lmadi. Birozdan keyin urinib ko‘ring.'));return buyUI()}log('buy');
+  TW.openInvoice(r.url,async st=>{if(st==='paid'||st==='pending'){b.textContent=t('To‘lov tekshirilmoqda…');for(let k=0;k<9&&!OWN.has(s.p);k++){if(k)await new Promise(z=>setTimeout(z,1200));await shopLoad();b.dataset.w=1}
+      if(OWN.has(s.p)){log('paid');pick(i);if(BI===i)buyClose();chime(true);toast(t('{x} endi sizniki! Keyingi o‘yinda shu bilan otasiz.',{x:t(s.n)}))}else{toast(t('To‘lov qabul qilindi. Soqqa bir-ikki daqiqada ochiladi.'));buyUI()}}
+    else{if(st==='failed')toast(t('To‘lov o‘tmadi, yulduz yechilmadi.'));buyUI()}})};
+$('bx').onclick=buyClose;$('buy').onclick=e=>{if(e.target===$('buy'))buyClose()};addEventListener('keydown',e=>{if(e.key==='Escape')buyClose()});
 /* ---------- qoida rasmlari ---------- */
 function scene(id,mode,map,y0,f){const c=$(id),w=c.clientWidth||500,d=Math.min(devicePixelRatio||1,2);c.width=w*d;c.height=w*d*.625;const x=c.getContext('2d'),k=c.width/760;x.scale(k,k);x.translate(-120,-y0);ground(x,mode,map);f(x)}
 function scenes(){
@@ -336,7 +364,7 @@ $('ng').onclick=$('rg').onclick=()=>{sound();an($('rg').firstElementChild,[{tran
 $('dg').onclick=()=>{sound();const q=rng(day()*3);Object.assign(cfg,{opp:'solo',seed:0,goal:null,who:'',mode:'dco'[Math.floor(q()*3)],map:'hmbt'[Math.floor(q()*4)]});sync();fresh();view('oyin')};
 sender($('inv'),()=>{const v={u:BOT?'https://t.me/'+BOT:SITE};return{...v,link:tme('Bolalikdagi soqqa endi telefonda. Bir o‘ynab ko‘r! {u}',v)}});
 /* ---------- til ---------- */
-function tongue(){document.documentElement.lang=L;$('lang').value=L;$('lx').textContent=L.toUpperCase();$('rg').setAttribute('aria-label',t('Yangi o‘yin'));$('sx').setAttribute('aria-label',t('Yopish'));
+function tongue(){document.documentElement.lang=L;$('lang').value=L;$('lx').textContent=L.toUpperCase();$('rg').setAttribute('aria-label',t('Yangi o‘yin'));$('sx').setAttribute('aria-label',t('Yopish'));$('bx').setAttribute('aria-label',t('Yopish'));
   document.querySelectorAll('[data-t]').forEach(e=>{e.dataset.k??=e.textContent.trim();e.textContent=t(e.dataset.k)});
   document.querySelectorAll('[data-p]').forEach(e=>{e.placeholder=t(e.dataset.p);e.setAttribute('aria-label',t(e.dataset.p))});
   todayUI();road();shelf();stat();soloText();tourUI();spin(SP.x,SP.y);ball(false)}
@@ -344,9 +372,9 @@ $('lang').onchange=e=>{L=e.target.value;store.set('lang',L);tongue();if(G){hud()
 /* ---------- boshlash ---------- */
 const go2=()=>VW.includes(location.hash.slice(1))?view(location.hash.slice(1)):openLink(location.hash)&&view('oyin');
 addEventListener('hashchange',go2);
-const boot=d=>{const s=d&&d.g;if(s&&Array.isArray(s.bs)&&s.map&&s.opp!=='net'&&!s.over&&shooter(s)){Object.assign(cfg,d.c);LK=d.lk;TT=d.tt;sync();soloText();tourUI();start(s)}else{sync();if(!openLink(TW?.initDataUnsafe?.start_param||location.hash))fresh()}};
+const boot=d=>{const s=d&&d.g;if(s&&Array.isArray(s.bs)&&s.map&&s.opp!=='net'&&!s.over&&shooter(s)){Object.assign(cfg,d.c);LK=d.lk;TT=d.tt;sync();soloText();tourUI();start(s)}else{sync();const sp=TW?.initDataUnsafe?.start_param||'';if(!openLink(sp||location.hash))fresh();if(/^shop(_|$)/.test(sp))view('kolleksiya')}};
 if(TW)try{TW.ready();TW.expand();if(TW.isVersionAtLeast('7.7'))TW.disableVerticalSwipes()}catch{}
-tongue();snd();logo();view(VW.includes(location.hash.slice(1))?location.hash.slice(1):'oyin');cloudLoad();addEventListener('resize',align);TW?.onEvent?.('viewportChanged',align);
+tongue();snd();logo();view(VW.includes(location.hash.slice(1))?location.hash.slice(1):'oyin');cloudLoad();shopLoad();addEventListener('resize',align);TW?.onEvent?.('viewportChanged',align);
 roll($('lg'),logo,-46,1100,150);const sz=new ResizeObserver(size);sz.observe(cv);let nwd=0;new ResizeObserver(()=>{const w=document.querySelector('nav').clientWidth;if(w!==nwd){if(nwd)ball(false);nwd=w}align()}).observe(document.querySelector('nav'));let sw=0;const sc=new ResizeObserver(()=>{const w=$('r1').clientWidth;if(w&&w!==sw){sw=w;scenes()}});sc.observe($('r1'));
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({g:G&&phase==='aim'?copy(G):null,c:cfg,lk:LK,tt:TT}));
 hot?.ready?hot.ready(boot):boot(hot?.data);

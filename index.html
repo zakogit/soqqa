@@ -149,7 +149,7 @@ legend{padding:0;margin-bottom:6px;font-weight:500;color:#a9d8d4}
 .net .two{display:grid;grid-template-columns:1fr auto;gap:8px}
 .net ol{margin:0;padding-left:22px;display:grid;gap:4px}
 .warm{color:#ffe79a!important}.warm:empty{display:none}
-#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;border:3px solid var(--sun);border-radius:16px;padding:12px 20px;font-weight:500;width:max-content;max-width:calc(100vw - 32px);text-align:center;text-wrap:balance;z-index:9}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;border:3px solid var(--sun);border-radius:16px;padding:12px 20px;font-weight:500;width:max-content;max-width:calc(100vw - 32px);text-align:center;text-wrap:balance;z-index:10}
 .bar,.sh{display:none}
 #shade{position:fixed;inset:0;z-index:7;background:#07262db3}
 @media(max-width:860px){
@@ -340,12 +340,27 @@ aside h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(
 #stat div{border-top:3px solid #ffffff40;padding-top:10px}
 #stat b{display:block;font:900 clamp(30px,5vw,48px)/1 Unbounded,Rubik,sans-serif;color:var(--sun)}
 #stat span{color:#c5e6e3;line-height:1.25;display:block;margin-top:6px}
+#shop{margin-top:26px;background:#ffffff14;border-radius:24px;padding:18px;display:grid;gap:14px}
+#shop h3{font-size:20px}#shop>div:first-child{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;justify-content:space-between}#shop>div:first-child span{color:#c5e6e3;font-size:15px}
+#sh{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#sh button{border:3px solid transparent;border-radius:20px;background:#fff8ec;color:var(--ink);padding:14px 6px 12px;display:grid;justify-items:center;gap:6px;align-content:start;transition:transform .22s cubic-bezier(.2,2,.4,1)}
+#sh button:active{transform:scale(.95)}#sh button[aria-pressed=true]{border-color:var(--sun)}
+#sh canvas{width:min(120px,84%);aspect-ratio:1}#sh b{font-size:17px;line-height:1.2}
+.pr{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:32px;padding:3px 12px;border-radius:16px;background:var(--sun);font-weight:700;font-size:15px;line-height:1.1}
+.pr.own{background:#0a3a4318;font-weight:500}.pr svg,#bb svg{width:17px;height:17px;fill:currentColor;flex:none}
+#buy{position:fixed;inset:0;z-index:9;display:grid;place-items:center;padding:16px;background:#07262db3;color:var(--ink)}
+#buy>div{position:relative;width:min(100%,440px);max-height:100%;overflow:auto;background:#fff;border-radius:24px;padding-bottom:20px;display:grid;justify-items:center;gap:10px;text-align:center}
+#bc{width:100%;aspect-ratio:2/1;display:block;border-radius:24px 24px 0 0;background:var(--earth)}
+#bn{font-size:26px;font-weight:900}#buy p{padding:0 22px;max-width:40ch;text-wrap:balance}#bb{width:calc(100% - 40px);display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;font-size:18px;margin-top:4px}
+#buy small{padding:4px 22px 0;font-size:14px;line-height:1.35;color:#3d5a61;text-wrap:balance}#buy small a{text-underline-offset:2px}
+#bx{position:absolute;right:12px;top:12px;width:44px;height:44px;border:0;border-radius:50%;background:#07262dcc;display:grid;place-items:center;padding:0}#bx svg{width:20px;stroke:#fff;stroke-width:2.5;stroke-linecap:round}
 @media(max-width:900px){#sk{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-width:560px){#sk{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:18px}#sk button{padding:8px 4px 9px}#sk canvas{width:62px}#sk b{font-size:15px}#sk span{font-size:13px}#stat{gap:10px;margin-top:22px}#stat b{font-size:26px}#stat span{font-size:13px}}
+@media(max-width:560px){#sk{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:18px}#sk button{padding:8px 4px 9px}#sk canvas{width:62px}#sk b{font-size:15px}#sk span{font-size:13px}#shop{margin-top:18px;padding:14px 10px 10px;border-radius:22px}#shop>div:first-child{padding:0 4px}#sh{gap:8px}#sh button{padding:10px 4px 10px;border-radius:17px}#sh b{font-size:15px}.pr{padding:3px 9px;font-size:14px}#stat{gap:10px;margin-top:22px}#stat b{font-size:26px}#stat span{font-size:13px}}
 </style>
 <section class="band" id="kolleksiya">
   <h2 data-t>Cho‘ntakdagi soqqalar</h2>
   <p data-t>G‘alaba, yulduz va ketma-ket kunlar uchun yangisi ochiladi. Hammasi bir xil otiladi, farqi faqat ko‘rinishda.</p>
+  <div id="shop" hidden><div><h3 data-t>Maxsus soqqalar</h3><span data-t>Telegram Stars’ga olinadi</span></div><div id="sh"></div></div>
   <div id="sk"></div>
   <div id="stat"></div>
 </section>
@@ -365,7 +380,8 @@ footer{background:var(--ink);color:#c5e6e3;padding:26px max(16px,calc((100vw - 1
     <li><h3 data-t>Telefon ilovasi</h3><p data-t>Android va iOS uchun, natijalaringiz saqlangan holda.</p></li>
   </ul>
 </section>
-<footer><span data-t>Soqqa, sinov versiyasi</span><span data-t>Soqqa sotilmaydi va pulga almashmaydi</span></footer>
+<footer><span data-t>Soqqa, sinov versiyasi</span><span data-t>Soqqa tikilmaydi va pulga almashtirilmaydi</span></footer>
+<div id="buy" role="dialog" aria-modal="true" aria-labelledby="bn" hidden><div><canvas id="bc" width="880" height="440" aria-hidden="true"></canvas><button id="bx"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button><h3 id="bn"></h3><p id="bd"></p><a class="btn" id="bb" role="button" href="#kolleksiya"></a><small id="bt"></small></div></div>
 <div id="toast" role="status" hidden></div>
 
 <script src="engine.js"></script>
