@@ -1,6 +1,6 @@
 /* O‘yin holati, rejimlar va boshqaruv. Matnlar o‘zbekcha yoziladi, tarjimasi lang.js da. */
 {
-const SITE=window.SOQQA_SITE||location.href.split(/[?#]/)[0],BOT=window.SOQQA_BOT||'';
+const SITE=window.SOQQA_SITE||location.href.split(/[?#]/)[0],BOT=window.SOQQA_BOT||'',API=(window.SOQQA_API||'').replace(/\/+$/,'');
 const TW=window.Telegram?.WebApp?.initData?window.Telegram.WebApp:null; /* Telegram ichida ochilgan bo‘lsa */
 const $=i=>document.getElementById(i),store={get(k,d){try{return JSON.parse(localStorage.getItem('soqqa.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('soqqa.'+k,JSON.stringify(v))}catch{}}};
 let L=store.get('lang',{ru:'ru',en:'en'}[TW?.initDataUnsafe?.user?.language_code]||'uz');
@@ -96,7 +96,7 @@ function done(){const who=G.cur,own=G.opp!=='two'&&!G.watch&&!inc&&who===side(),
 const STAR=f=>`<svg viewBox="0 0 24 24" class="st${f?' f':''}"><path d="m12 2 3 6.6 7.2.8-5.4 4.8 1.6 7.1L12 17.6 5.6 21.3l1.6-7.1L1.8 9.4 9 8.6z"/></svg>`;
 function card({h,d,b,art,st,snd}){say('');$('et').textContent=h;$('ed').textContent=d;const e=$('ec').getContext('2d');e.clearRect(0,0,288,288);if(art?.f)face(e,288,art.f);else marble(e,144,144,140,art||SK[skin],.4,.5,0);
   $('stars').hidden=st==null;$('stars').innerHTML=st==null?'':[1,2,3].map(i=>STAR(i<=st)).join('');
-  $('eb').replaceChildren(...b.map(([x,f,u],i)=>{const q=document.createElement(u?'a':'button');q.className='btn'+(i?' alt':'');q.textContent=x;if(u){q.target='_blank';q.rel='noopener';q.href=u();q.onclick=e=>{log('share');q.href=u();if(TW){e.preventDefault();TW.openTelegramLink(q.href)}}}else q.onclick=()=>f(q);return q}));
+  $('eb').replaceChildren(...b.map(([x,f,u],i)=>{const q=document.createElement(u?'a':'button');q.className='btn'+(i?' alt':'');q.textContent=x;if(u)sender(q,u);else q.onclick=()=>f(q);return q}));
   const k=tok;setTimeout(()=>{if(k===tok){$('end').hidden=false;snd!=null&&chime(snd)}},450)}
 function finish(){
   const me=side(),duel=G.opp==='bot'||G.opp==='net'||G.opp==='link',won=duel&&G.win===me,score=t('Hisob {a}:{b}.',{a:G.sc[me],b:G.sc[1-me]});
@@ -112,12 +112,19 @@ function finish(){
   if(G.opp==='two'){if(G.tour)return tourDone();return card({h:t('{x} yutdi',{x:names()[G.win]}),d:t('Hisob {a}:{b}.',{a:G.sc[0],b:G.sc[1]}),snd:true,b:[[t('Yana o‘ynash'),fresh]]})}
   if(G.st!=null){road();const i=G.st,nx=i+1<STG.length;return card({h:won?t('{x} yutildi!',{x:t(STG[i].n)}):t('Bu safar {x} yutdi',{x:t(STG[i].n)}),d:score+(won&&!nx?' '+t('Yo‘l tugadi. Endi hamma yulduzni yig‘ing.'):'')+(won&&st<3?' '+t('Uch yulduz uchun raqibga {n} ochkodan ko‘p bermang.',{n:G.mode==='c'?2:1}):'')+extra,st:won?st:null,snd:won,art:nw>=0?SK[nw]:STG[i],
     b:[won&&nx?[t('Keyingi raqib'),()=>stage(i+1)]:[t('Yana urinish'),()=>stage(i)],...(won&&nx?[[t('Yana urinish'),()=>stage(i)]]:[]),...take]})}
-  const B=[[t('Yana o‘ynash'),fresh],...take];if(G.opp==='link'&&LK.mineLast)B.unshift(...sends(t('Natijani yuborish'),'Soqqa: o‘yin tugadi. Mana natija: {u}',()=>({u:linkUrl()})));
+  const B=[[t('Yana o‘ynash'),fresh],...take];if(G.opp==='link'&&LK.mineLast)B.unshift(...sends(t('Natijani yuborish'),'Soqqa: o‘yin tugadi. Mana natija: {u}',()=>({u:linkUrl(),e:1})));
   card({h:won?t('Yutdingiz!'):t('Bu safar raqib yutdi'),d:score+(won?extra||nextUp():' '+t('Hech narsa yo‘qotmadingiz.')),snd:won,art:nw>=0?SK[nw]:0,b:B})}
 const nextUp=()=>{const s=SK.find(s=>s.w>P.wins);return s?' '+t('Keyingi soqqagacha g‘alaba: {n}.',{n:s.w-P.wins}):''};
 /* Telegramga yuborish: bot ichida o‘sha yerda, saytda oddiy havola orqali */
 const tme=(k,v)=>`https://t.me/share/url?url=${encodeURIComponent(v.u)}&text=${encodeURIComponent(t(k,{...v,u:''}).replace(/[:\s]+$/,''))}`;
-const sends=(label,k,v)=>[[label,()=>{},()=>tme(k,v())],[t('Nusxalash'),q=>share(q,t(k,v()))]];
+/* GIF va tugmali post: bot xizmati (config.js dagi SOQQA_API) tayyorlaydi. Ishlamasa, oddiy havola yuboriladi */
+const rich=()=>API&&TW?.shareMessage&&TW.isVersionAtLeast?.('8.0');let shareBad=null;
+if(TW)try{TW.onEvent?.('shareMessageFailed',e=>{if(e?.error!=='USER_DECLINED')shareBad?.();shareBad=null})}catch{}
+async function sendPost(q,v,link){if(q.dataset.w)return;q.dataset.w=1;const o=q.textContent,back=s=>{delete q.dataset.w;q.textContent=s||o;if(s)setTimeout(()=>q.textContent=o,1800)},plain=()=>{back();TW.openTelegramLink(link)};q.textContent=t('Tayyorlanmoqda…');
+  try{const c=new AbortController(),z=setTimeout(()=>c.abort(),7000),r=await fetch(API+'/invite',{method:'POST',headers:{'content-type':'application/json'},signal:c.signal,body:JSON.stringify({d:TW.initData,l:L,k:/(?:startapp=|#)([^#]+)$/.exec(v.u)?.[1]||'',n:v.n,e:v.e})}),j=await r.json();clearTimeout(z);if(!j.id)return plain();
+    shareBad=plain;TW.shareMessage(j.id,ok=>{if(ok)shareBad=null;back(ok?t('Yuborildi'):'')})}catch{plain()}}
+function sender(q,u){q.target='_blank';q.rel='noopener';q.href=u().link;q.onclick=e=>{log('share');const v=u();q.href=v.link;if(!TW)return;e.preventDefault();rich()?sendPost(q,v,v.link):TW.openTelegramLink(v.link)}}
+const sends=(label,k,v)=>[[label,()=>{},()=>{const x=v();return{...x,link:tme(k,x)}}],[t('Nusxalash'),q=>share(q,t(k,v()))]];
 const log=k=>window.SOQQA_LOG?.(k);
 function share(b,txt){log('share');const ok=()=>{const o=b.textContent;b.textContent=t('Nusxalandi');setTimeout(()=>b.textContent=o,1600)},no=()=>{$('ed').textContent=txt;$('ed').style.overflowWrap='anywhere'};
   navigator.clipboard?.writeText(txt).then(ok,no)??no()}
@@ -290,6 +297,7 @@ for(const r of document.querySelectorAll('aside input[type=radio]'))r.onchange=(
   else fresh()};
 $('ng').onclick=$('rg').onclick=()=>{sound();sheet(false);if(cfg.opp==='yol'&&G.st!=null)stage(G.st);else fresh();if(cfg.opp==='tour'||cfg.opp==='net'&&!(N&&N.opp))sheet(true)};
 $('dg').onclick=()=>{sound();const q=rng(day()*3);Object.assign(cfg,{opp:'solo',seed:0,goal:null,who:'',mode:'dco'[Math.floor(q()*3)],map:'hmbt'[Math.floor(q()*4)]});sync();fresh();view('oyin')};
+sender($('inv'),()=>{const v={u:BOT?'https://t.me/'+BOT:SITE};return{...v,link:tme('Bolalikdagi soqqa endi telefonda. Bir o‘ynab ko‘r! {u}',v)}});
 /* ---------- til ---------- */
 function tongue(){document.documentElement.lang=L;$('lang').value=L;$('rg').setAttribute('aria-label',t('Yangi o‘yin'));$('sx').setAttribute('aria-label',t('Yopish'));
   document.querySelectorAll('[data-t]').forEach(e=>{e.dataset.k??=e.textContent.trim();e.textContent=t(e.dataset.k)});

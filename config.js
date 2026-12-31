@@ -1,3 +1,4 @@
 /* Sozlamalar. Faqat shu faylni o‘zgartirasiz. */
 window.SOQQA_BOT = 'soqqagamesbot/play'; /* bot va o‘yinning qisqa nomi. Bo‘sh bo‘lsa, havolalar saytning o‘ziga olib boradi */
+window.SOQQA_API = '';      /* bot xizmatining manzili (bot/ papkasi). Bo‘sh bo‘lsa, chaqiriq oddiy havola bo‘lib ketadi */
 window.SOQQA_METRIKA = 0;   /* Yandex Metrika hisoblagich raqami, masalan 12345678 */
