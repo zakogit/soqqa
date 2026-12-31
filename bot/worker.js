@@ -191,8 +191,10 @@ export default {
     }
     if (url.pathname === '/room') {
       const c = url.searchParams.get('c') || '', from = req.headers.get('origin');
-      if (!env.ROOM || !/^[a-z0-9]{6}$/.test(c) || req.headers.get('upgrade') !== 'websocket' || ![new URL(env.SITE).origin, url.origin].includes(from)) return new Response(null, { status: 404 });
-      return env.ROOM.get(env.ROOM.idFromName('r' + c)).fetch(req);
+      if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
+      const http = req.method === 'POST' && +req.headers.get('content-length') < 8000;
+      if (!env.ROOM || !/^[a-z0-9]{6}$/.test(c) || !(http || req.headers.get('upgrade') === 'websocket') || ![new URL(env.SITE).origin, url.origin].includes(from)) return new Response(null, { status: 404 });
+      const r = await env.ROOM.get(env.ROOM.idFromName('r' + c)).fetch(req); return http ? new Response(r.body, { headers: { ...cors, 'access-control-allow-origin': from, 'content-type': 'application/json' } }) : r;
     }
     if (url.pathname === '/tg' && req.method === 'POST') {
       if (!env.BOT_TOKEN || !same(req.headers.get('x-telegram-bot-api-secret-token') || '', await hookKey(env))) return new Response(null, { status: 403 });

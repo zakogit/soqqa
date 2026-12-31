@@ -322,23 +322,27 @@ function scenes(){
    Taklif = 6 belgili xona. Ikkalasi kirishi bilan sanoq boshlanadi va o‘yin ochiladi. Navbat, vaqt va g‘olibni server (bot/room.js) belgilaydi,
    telefon esa har otishni o‘zi qayta hisoblab ko‘rsatadi. n.log = maydonda bo‘lgan otishlar, n.q = hali ko‘rsatilmaganlari. */
 const ID=store.get('id','')||[...crypto.getRandomValues(new Uint8Array(14))].map(b=>(b%36).toString(36)).join('');store.set('id',ID);
-const foe=()=>N?.st?.p[1-N.side]?.n||t('Do‘stingiz'),foeOn=()=>!!N?.st?.p[1-N.side]?.on,tx=(n,m)=>{if(n.ws?.readyState===1)n.ws.send(JSON.stringify(m))};
-const hi=n=>tx(n,{t:'hi',open:n.fresh?1:0,d:TW?.initData||'',k:ID,n:(TW?.initDataUnsafe?.user?.first_name||$('nick').value).trim().slice(0,14),s:skin,l:L,mode:n.mode,map:cfg.map});
+const foe=()=>N?.st?.p[1-N.side]?.n||t('Do‘stingiz'),foeOn=()=>!!N?.st?.p[1-N.side]?.on,tx=(n,m)=>{if(n.http){n.out.push(m);ask(n,0)}else if(n.ws?.readyState===1)n.ws.send(JSON.stringify(m))};
+const card0=n=>({t:'hi',open:n.fresh?1:0,d:TW?.initData||'',k:ID,n:(TW?.initDataUnsafe?.user?.first_name||$('nick').value).trim().slice(0,14),s:skin,l:L,mode:n.mode,map:cfg.map}),hi=n=>n.http?ask(n,0):tx(n,card0(n));
 const allow=()=>{const u=TW?.initDataUnsafe?.user;if(N&&!N.gid&&u&&!u.allows_write_to_pm&&TW.isVersionAtLeast?.('6.9')&&!store.get('ask',0)){store.set('ask',1);try{TW.requestWriteAccess?.()}catch{}}};
 function friend(){sound();sheet(false);if(!API){window.open('https://soqqa.saqla.workers.dev/#dost','_blank','noopener');return}
   if(live())return;view('oyin');if(N&&!N.gid){$('fr').hidden=false;return friendUI()}
   enter([...crypto.getRandomValues(new Uint8Array(6))].map(x=>'abcdefghjkmnpqrstuvwxyz23456789'[x%31]).join(''),true,cfg.mode)}
 function enter(code,host,mode){if(N&&N.code===code&&!N.end){$('fr').hidden=!!N.gid;return friendUI()}quit();
-  const n=N={code,host,mode,side:host?0:1,st:null,ws:null,fresh:true,gid:0,log:[],q:[],dl:0,sent:!host,note:null,err:'',end:false,at:0,tries:0,bk:'',ask:0};
+  const n=N={code,host,mode,side:host?0:1,st:null,ws:null,fresh:true,gid:0,log:[],q:[],dl:0,sent:!host,note:null,err:'',end:false,at:0,tries:0,bk:'',ask:0,http:false,out:[]};
   n.iv=setInterval(()=>pulse(n),1000);log('room');join(n);$('fr').hidden=false;$('end').hidden=true;friendUI();popIn($('fr').firstElementChild,360,0,-30)}
-function join(n){clearTimeout(n.rt);n.err='';let w;try{w=n.ws=new WebSocket(API.replace(/^http/,'ws')+'/room?c='+n.code)}catch{return drop(n)}n.at=Date.now();
+function join(n){clearTimeout(n.rt);n.err='';if(n.http)return ask(n,0);let w;try{w=n.ws=new WebSocket(API.replace(/^http/,'ws')+'/room?c='+n.code)}catch{return drop(n)}n.at=Date.now();setTimeout(()=>{if(N===n&&n.ws===w&&w.readyState===0){w.onclose=null;w.close();n.tries=1;drop(n)}},5000);
   w.onopen=()=>{if(n.ws===w){n.at=Date.now();hi(n)}};w.onmessage=e=>{if(N!==n||n.ws!==w)return;n.at=Date.now();n.tries=0;if(e.data==='pong')return;let m;try{m=JSON.parse(e.data)}catch{return}got(n,m)};
   w.onclose=()=>{if(N===n&&n.ws===w)drop(n)}}
-function drop(n){n.ws=null;if(n.end||N!==n)return;if(!n.st&&n.tries>=3){n.err='net';return friendUI()}n.rt=setTimeout(()=>N===n&&join(n),[300,900,1800,3000][Math.min(3,n.tries++)])}
+/* tarmoq WebSocket’ni to‘ssa: har soniyada oddiy so‘rov */
+async function ask(n,ms){clearTimeout(n.rt);if(n.busy){n.now=true;return}if(ms){n.rt=setTimeout(()=>N===n&&ask(n,0),ms);return}n.busy=true;const m=n.out.splice(0);let r=null;
+  try{const c=new AbortController(),z=setTimeout(()=>c.abort(),8000),q=await fetch(API+'/room?c='+n.code,{method:'POST',headers:{'content-type':'application/json'},signal:c.signal,body:JSON.stringify({...card0(n),m})});r=q.ok?await q.json():null;clearTimeout(z)}catch{}
+  n.busy=false;if(N!==n||n.end)return;if(!r){n.out.unshift(...m);if(!n.st&&n.tries++>=3){n.err='net';return friendUI()}return ask(n,2000)}n.tries=0;n.at=Date.now();if(r.note!=null)n.note=r.note;got(n,r);if(N===n&&!n.end)ask(n,n.now?50:document.hidden?4000:live()?1000:1800);n.now=false}
+function drop(n){n.ws=null;if(n.end||N!==n)return;if(!n.st&&n.tries>=1){n.http=true;n.tries=0;return ask(n,0)}n.rt=setTimeout(()=>N===n&&join(n),[300,900,1800,3000][Math.min(3,n.tries++)])}
 /* har soniyada: aloqa tirikmi va vaqt qancha qoldi */
-function pulse(n){if(N!==n)return clearInterval(n.iv);const q=Date.now()-n.at;if(n.ws&&q>27000){const w=n.ws;n.ws=null;w.onclose=null;w.close();drop(n)}else if(q>18000&&n.ws?.readyState===1)n.ws.send('ping');
+function pulse(n){if(N!==n)return clearInterval(n.iv);const q=Date.now()-n.at;if(n.http);else if(n.ws&&q>27000){const w=n.ws;n.ws=null;w.onclose=null;w.close();drop(n)}else if(q>18000&&n.ws?.readyState===1)n.ws.send('ping');
   if(!live()||!n.dl)return;const s=Math.max(0,Math.ceil((n.dl-Date.now())/1000));if(phase==='aim'&&s<=10)say(t('{n} soniya qoldi',{n:s}));else if(phase==='wait'&&!foeOn())say(t('{x} uzilib qoldi, kutyapmiz: {n}',{x:foe(),n:s}))}
-function quit(){const n=N;if(!n)return;n.end=true;clearInterval(n.iv);clearTimeout(n.rt);clearTimeout(n.ct);tx(n,{t:'bye'});const w=n.ws;N=null;if(w)setTimeout(()=>w.close(),200);$('fr').hidden=true;guard(false);if(G)chip()}
+function quit(){const n=N;if(!n)return;n.end=true;clearInterval(n.iv);clearTimeout(n.rt);clearTimeout(n.ct);if(n.http)try{fetch(API+'/room?c='+n.code,{method:'POST',keepalive:true,headers:{'content-type':'application/json'},body:JSON.stringify({...card0(n),open:0,m:[...n.out,{t:'bye'}]})}).catch(()=>{})}catch{}else tx(n,{t:'bye'});const w=n.ws;N=null;if(w)setTimeout(()=>w.close(),200);$('fr').hidden=true;guard(false);if(G)chip()}
 const guard=on=>{if(TW?.isVersionAtLeast?.('6.2'))try{on?TW.enableClosingConfirmation():TW.disableClosingConfirmation()}catch{}};
 const put=(g,x)=>{if(x[0]==='!'){g=copy(g);g.over=true;g.win=1-+x[1];g.gone=+x[1];return g}if(x==='-'){g=copy(g);g.n++;pass(g,{});return g}return dry(g,dec(x))[0]};
 function got(n,m){
@@ -373,12 +377,12 @@ function friendUI(){const n=N;if(!n||$('fr').hidden){if(G)chip();return}const st
   const sl=(e,s,nm,on)=>{e.className=s?on?'':'off':'no';e.lastElementChild.textContent=nm;const c=e.firstElementChild.getContext('2d');c.clearRect(0,0,176,176);if(s)marble(c,88,88,80,s,.4,.5,0)};
   sl($('f0'),SK[skin],t('Siz'),true);const had=$('f1').className;sl($('f1'),o?SK[o.s]||SK[4]:null,o?x:t('Do‘stingiz'),!!o?.on);if(o?.on&&had!=='')popIn($('f1'),460,0,-40);
   const bk=go?'go':full?'full':err?'err':'w'+key;if(bk===n.bk)return;n.bk=bk;
-  const B=go?[]:full?[[t('Do‘stni chaqirish'),()=>{quit();friend()}],[t('Bot bilan o‘ynash'),()=>quit()]]:err?[[t('Qayta urinish'),()=>{n.tries=0;n.err='';n.bk='';join(n);friendUI()}],[t('Bot bilan o‘ynash'),()=>quit()]]:sends(t('Do‘stni chaqirish'),'Soqqa o‘ynaymizmi? Kir, seni kutyapman: {u}',()=>({u:url(key)}));
+  const B=go?[]:full?[[t('Do‘stni chaqirish'),()=>{quit();friend()}],[t('Bot bilan o‘ynash'),()=>quit()]]:err?[[t('Qayta urinish'),()=>{n.tries=0;n.err='';n.bk='';n.http=false;join(n);friendUI()}],[t('Bot bilan o‘ynash'),()=>quit()]]:sends(t('Do‘stni chaqirish'),'Soqqa o‘ynaymizmi? Kir, seni kutyapman: {u}',()=>({u:url(key)}));
   $('fb').replaceChildren(...B.map(([l,f,u],i)=>{const q=document.createElement(u?'a':'button');q.className='btn'+(i?' alt':'');q.textContent=i&&u===undefined&&B.length===2&&!full&&!err?t('Havolani nusxalash'):l;if(u)sender(q,u);else q.onclick=()=>f(q);if(!full&&!err)q.addEventListener('click',()=>{n.sent=true;setTimeout(friendUI,600)});return q}))}
 /* kartani yopish: havola yuborilgan bo‘lsa, xona ochiq qoladi va do‘sti kelganda sanoq chiqadi */
 $('fx').onclick=()=>{const n=N;$('fr').hidden=true;if(n&&(!n.sent||n.end||n.err||n.over)){quit();if(G.over||G.opp==='net')fresh()}else if(n)toast(t('Do‘stingiz kirsa, o‘yin o‘zi ochiladi'));if(G)chip()};
 for(const r of document.querySelectorAll('#fm input'))r.onchange=()=>{const n=N;if(!n)return;n.mode=cfg.mode=r.value;store.set('cfg',{mode:cfg.mode,map:cfg.map,lvl:cfg.lvl});sync();tx(n,{t:'cfg',mode:n.mode,map:cfg.map});friendUI()};
-document.addEventListener('visibilitychange',()=>{const n=N;if(document.hidden||!n||n.end)return;if(!n.ws||Date.now()-n.at>8000){const w=n.ws;n.ws=null;if(w){w.onclose=null;w.close()}n.tries=0;join(n)}});
+document.addEventListener('visibilitychange',()=>{const n=N;if(document.hidden||!n||n.end)return;if(n.http)return ask(n,0);if(!n.ws||Date.now()-n.at>8000){const w=n.ws;n.ws=null;if(w){w.onclose=null;w.close()}n.tries=0;join(n)}});
 $('frb').onclick=()=>live()?0:friend();$('frs').onclick=friend;$('inv').onclick=friend;
 $('nick').value=store.get('nick',(TW?.initDataUnsafe?.user?.first_name||'').slice(0,14));$('nick').onchange=e=>{store.set('nick',e.target.value.trim());N&&hi(N)};
 $('nickw').hidden=!!TW;
