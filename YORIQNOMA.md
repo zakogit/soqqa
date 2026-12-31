@@ -15,7 +15,9 @@ Bu papka tayyor sayt. Server kerak emas, HTTPS bilan ishlaydigan oddiy fayl host
 3. `config.js` faylida `SOQQA_BOT` ga bot va qisqa nomni yozing: `'botingiz_bot/play'`. Shundan keyin o‘yindagi hamma chaqiriq va navbat havolasi bot ichida ochiladi.
 4. `/setmenubutton` bilan bot chatidagi tugmaga shu sayt manzilini bering.
 
-Bot tokenini hech kimga bermang, bu papkaga ham yozmang: o‘yinga u kerak emas.
+5. Chaqiriq GIF va tugmali post bo‘lib borishi uchun `bot/README.md` dagi qadamlarni bajaring va berilgan manzilni `config.js` dagi `SOQQA_API` ga yozing. Bu bo‘sh tursa, chaqiriq oddiy havola bo‘lib ketadi.
+
+Bot tokenini hech kimga bermang, bu papkaga ham yozmang. U faqat Cloudflare’dagi maxfiy maydonga yoziladi.
 
 ## 3. O‘yinchilar qaytishini o‘lchash
 
