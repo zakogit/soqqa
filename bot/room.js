@@ -7,18 +7,20 @@ import E from '../engine.js';
 import { find, tg, user } from './tg.js';
 
 const TURN = 40e3, SHOW = 7e3, COUNT = 4e3, DAY = 864e5; /* bitta otish vaqti, oldingi otish ko‘rinishi, 3-2-1 sanoq */
+/* O‘yin tugamasdan chiqib ketgan odam: hisob qanday bo‘lmasin, GRACE ichida qaytmasa texnik mag‘lubiyat. 5 soniyadan keyin bot uni ogohlantiradi */
+const GRACE = 30e3, WARN = 5e3;
 const SAY = {
-  uz: { in: n => `${n} o‘yinga kirdi va sizni kutyapti!`, go: 'O‘yinga kirish', who: 'Do‘stingiz' },
-  ru: { in: n => `${n} уже в игре и ждёт вас!`, go: 'Войти в игру', who: 'Друг' },
-  en: { in: n => `${n} is in the game, waiting for you!`, go: 'Join the game', who: 'Your friend' },
+  uz: { in: n => `${n} o‘yinga kirdi va sizni kutyapti!`, go: 'O‘yinga kirish', who: 'Do‘stingiz', back: n => `O‘yin davom etyapti! ${n} soniya ichida qaytmasangiz, sizga texnik mag‘lubiyat yoziladi.`, ret: 'Qaytish' },
+  ru: { in: n => `${n} уже в игре и ждёт вас!`, go: 'Войти в игру', who: 'Друг', back: n => `Игра ещё идёт! Вернитесь за ${n} секунд, иначе будет техническое поражение.`, ret: 'Вернуться' },
+  en: { in: n => `${n} is in the game, waiting for you!`, go: 'Join the game', who: 'Your friend', back: n => `Your game is still on! Come back within ${n} seconds or you lose by forfeit.`, ret: 'Go back' },
 };
 const text = (s, n) => (typeof s === 'string' ? s.replace(/[\u0000-\u001f\u200b-\u200f\u2028-\u202e]/g, '').trim().slice(0, n) : '');
 
 export class Room {
   constructor(ctx, env) {
-    this.c = ctx; this.env = { ...env, BOT_TOKEN: find(env) }; this.g = null; this.seen = [0, 0]; this.turn = +env.TURN_MS || TURN;
+    this.c = ctx; this.env = { ...env, BOT_TOKEN: find(env) }; this.g = null; this.seen = [0, 0]; this.web = [false, false]; this.turn = +env.TURN_MS || TURN; this.grace = +env.GRACE_MS || GRACE;
     ctx.setWebSocketAutoResponse?.(new WebSocketRequestResponsePair('ping', 'pong'));
-    ctx.blockConcurrencyWhile(async () => { this.r = (await ctx.storage.get('r')) || null; });
+    ctx.blockConcurrencyWhile(async () => { this.r = (await ctx.storage.get('r')) || null; if (this.r) this.r.away ||= [0, 0]; });
   }
   async fetch(req) {
     if (req.method === 'POST') { const q = await req.json().catch(() => null); return Response.json(q && typeof q === 'object' ? await this.poll(q, new URL(req.url).searchParams.get('c')) : { t: 'full' }); }
@@ -36,13 +38,25 @@ export class Room {
   state(i) {
     const r = this.r, on = [this.on(0), this.on(1)], g = r.g;
     return { t: 'room', me: i, mode: r.mode, map: r.map, p: r.p.map((p, k) => p && { n: p.n, s: p.s, x: p.x, on: on[k] }), again: r.again, cd: g && !g.log.length && Date.now() < g.at + COUNT ? 1 : 0,
-      g: g && { id: g.id, seed: g.seed, first: g.first, mode: g.mode, map: g.map, log: g.log, ms: r.dl ? Math.max(0, r.dl - Date.now()) : 0 } };
+      g: g && { id: g.id, seed: g.seed, first: g.first, mode: g.mode, map: g.map, log: g.log, ms: r.dl ? Math.max(0, r.dl - Date.now()) : 0, aw: [0, 1].map(k => r.away[k] && this.owes(k) ? Math.max(1, r.away[k] + this.grace - Date.now()) : 0) } };
   }
   all() { for (const w of this.c.getWebSockets()) { const i = this.side(w); if (i >= 0) this.send(w, this.state(i)); } }
   async save(dl) {
     if (dl !== undefined) this.r.dl = dl;
     this.r.last = Date.now(); await this.c.storage.put('r', this.r);
-    await this.c.storage.setAlarm(this.r.dl ? this.r.dl + 1500 : this.r.last + DAY);
+    await this.c.storage.setAlarm(Math.max(Date.now() + 50, this.next()));
+  }
+  live() { const s = this.game(); return !!s && !s.over; }
+  /* shu tomonning hali otishi kerakmi. Hamma otishini otib bo‘lgan odam ketsa, hisob o‘z kuchida qoladi */
+  owes(i) {
+    const s = this.game(); if (!s || s.over) return false; const end = s.tu < 2 * E.RULE.rounds ? 2 * E.RULE.rounds : s.tu - (s.tu & 1) + 2;
+    for (let t = s.tu; t < end; t++) if (E.who({ tu: t, opp: 'net', first: s.first }) === i) return true; return false;
+  }
+  /* keyingi tekshiruv vaqti */
+  next() {
+    const r = this.r, l = []; if (!this.live()) return r.last + DAY;
+    for (const i of [0, 1]) { if (r.away[i] && this.owes(i)) l.push(r.away[i] + this.grace, ...(r.warn?.[i] === r.g.id ? [] : [r.away[i] + WARN])); if (this.web[i]) l.push(Date.now() + 9e3); }
+    if (r.dl && !r.away[this.game().cur]) l.push(r.dl + 1500); return l.length ? Math.min(...l) : r.last + DAY;
   }
   /* o‘yin holati: xotiradan ketgan bo‘lsa, otishlardan qayta yig‘iladi */
   game() {
@@ -51,20 +65,21 @@ export class Room {
     return this.g.s;
   }
   play(s, x) {
-    /* '!0', '!1' = shu tomon chiqib ketdi, '-' = vaqti tugadi, qolgani otish */
+    /* '!0', '!1' = shu tomon chiqib ketdi, '!0t' = javob bermay qo‘ydi, '-' = vaqti tugadi, qolgani otish */
     if (x[0] === '!') return { ...s, over: true, win: 1 - +x[1] };
     if (x === '-') { const k = E.copy(s); k.n++; E.pass(k, {}); return k; }
     return E.dry(s, E.dec(x))[0];
   }
   async put(x, not) {
-    const r = this.r, s = this.play(this.game(), x); this.g.s = s; r.g.log.push(x); r.again = [0, 0];
+    const r = this.r, had = [this.owes(0), this.owes(1)], s = this.play(this.game(), x); this.g.s = s; r.g.log.push(x); r.again = [0, 0];
+    for (const i of [0, 1]) if (r.away[i] && !had[i] && this.owes(i)) r.away[i] = Date.now(); /* qo‘shimcha davra boshlandi: muddat shu paytdan */
     this.cast({ t: 'shot', g: r.g.id, i: r.g.log.length - 1, s: x, ms: s.over ? 0 : this.turn + SHOW }, not);
-    await this.save(s.over ? 0 : Date.now() + this.turn + SHOW);
+    await this.save(s.over ? 0 : Date.now() + this.turn + SHOW); if (r.away[0] || r.away[1]) this.all();
   }
   async begin() {
     const r = this.r, first = r.g ? 1 - r.g.first : 0;
     r.g = { id: Date.now() % 1e10, seed: 1 + (crypto.getRandomValues(new Uint32Array(1))[0] % 899999), first, mode: r.mode, map: r.map, at: Date.now(), log: [] };
-    r.again = [0, 0]; r.miss = [0, 0]; await this.save(Date.now() + COUNT + this.turn); this.all();
+    r.again = [0, 0]; r.miss = [0, 0]; r.away = [0, 0]; await this.save(Date.now() + COUNT + this.turn); this.all();
   }
   /* ---------- xabarlar ---------- */
   async webSocketMessage(ws, raw) {
@@ -91,7 +106,7 @@ export class Room {
   async join(q, code) {
     const u = q.d && this.env.BOT_TOKEN ? await user(this.env, String(q.d)) : null, k = u ? 't' + u.id : 'k' + text(q.k, 24); if (k.length < 9 && !u) return -1;
     const me = { k, n: text(q.n, 14), s: Number.isInteger(q.s) && q.s >= 0 && q.s < 100 ? q.s : 0, x: /^[a-z.-]{0,40}$/.test(q.x) ? q.x : '', l: SAY[q.l] ? q.l : 'uz', uid: u?.id || 0 };
-    if (!this.r) this.r = { mode: /^[dco]$/.test(q.mode) ? q.mode : 'd', map: /^[hmbt]$/.test(q.map) ? q.map : 'h', p: [me, null], g: null, again: [0, 0], miss: [0, 0], note: [0, 0], dl: 0, code };
+    if (!this.r) this.r = { mode: /^[dco]$/.test(q.mode) ? q.mode : 'd', map: /^[hmbt]$/.test(q.map) ? q.map : 'h', p: [me, null], g: null, again: [0, 0], miss: [0, 0], note: [0, 0], away: [0, 0], dl: 0, code };
     const r = this.r; let i = r.p.findIndex(p => p && p.k === k);
     if (i < 0) { i = r.p[0] ? 1 : 0; if (r.p[i]) return -1; }
     r.p[i] = me; return i;
@@ -99,6 +114,7 @@ export class Room {
   /* kirgandan keyin: ikkalasi shu yerda bo‘lsa o‘yin boshlanadi, do‘sti yo‘q bo‘lsa bot uni chaqiradi. Qaytaradi: xabar ketdimi */
   async enter(i, open) {
     const r = this.r, o = r.p[1 - i], there = this.on(1 - i), done = !!r.g && this.game().over;
+    if (r.away[i]) { r.away[i] = 0; if (r.dl && this.game().cur === i) r.dl = Math.max(r.dl, Date.now() + this.turn); } /* qaytdi: o‘yin davom etadi */
     if (open && done) r.again[i] = 1; /* tugagan o‘yin havolasini qayta ochdi: yana o‘ynamoqchi */
     if (o && there && (!r.g || done && r.again[0] && r.again[1])) { await this.begin(); return null; }
     await this.save(); this.all(); if (!o || there || r.g && !done) return null;
@@ -109,22 +125,35 @@ export class Room {
   async hi(ws, q) {
     const code = ws.deserializeAttachment()?.code, i = await this.join(q, code); if (i < 0) { this.send(ws, { t: 'full' }); return ws.close(1000); }
     for (const w of this.socks(i)) if (w !== ws) { this.send(w, { t: 'dup' }); w.serializeAttachment({ side: -1 }); w.close(1000); }
-    ws.serializeAttachment({ side: i, code }); const ok = await this.enter(i, q.open); if (ok !== null) this.send(ws, { t: 'note', ok });
+    this.web[i] = false; ws.serializeAttachment({ side: i, code }); const ok = await this.enter(i, q.open); if (ok !== null) this.send(ws, { t: 'note', ok });
   }
   async poll(q, code) {
     const i = await this.join(q, code); if (i < 0) return { t: 'full' };
-    const back = Date.now() - this.seen[i] > 8e3; this.seen[i] = Date.now(); let note = null;
-    if (q.open || back) note = await this.enter(i, q.open);
+    const back = Date.now() - this.seen[i] > 8e3; this.seen[i] = Date.now(); this.web[i] = true; let note = null;
+    if (q.open || back || this.r.away[i]) note = await this.enter(i, q.open);
     for (const m of Array.isArray(q.m) ? q.m.slice(0, 12) : []) if (m && typeof m === 'object') await this.act(i, m);
     return { ...this.state(i), note };
   }
   webSocketClose(ws) { this.gone(ws); }
   webSocketError(ws) { this.gone(ws); }
-  gone(ws) { const i = this.side(ws); ws.serializeAttachment({ side: -1 }); if (i >= 0 && this.r && !this.socks(i).length) this.all(); }
+  gone(ws) { const i = this.side(ws); ws.serializeAttachment({ side: -1 }); if (i >= 0 && this.r && !this.on(i)) return this.left(i); }
+  async left(i) { const r = this.r; if (this.live() && !r.away[i]) r.away[i] = Date.now(); await this.save(); this.all(); }
+  async warn(i) {
+    const r = this.r, p = r.p[i], l = SAY[p.l]; r.warn ||= [0, 0]; r.warn[i] = r.g.id; if (!p.uid || !this.env.BOT_TOKEN) return;
+    const n = Math.round((r.away[i] + this.grace - Date.now()) / 1e3); if (n < 5) return;
+    await tg(this.env, 'sendMessage', { chat_id: p.uid, text: l.back(n), reply_markup: { inline_keyboard: [[{ text: '▶️ ' + l.ret, url: `${this.env.APP}?startapp=r${r.mode}-${r.code}` }]] } }).catch(() => {});
+  }
   async alarm() {
-    const r = this.r; if (!r) return;
-    if (r.dl && Date.now() >= r.dl) { const s = this.game(), i = s.cur; if (s.over) return this.save(0); r.miss[i]++; return this.put(r.miss[i] > 1 ? '!' + i : '-'); /* ikki marta javob bermagan yutqazadi */ }
-    if (!r.dl && Date.now() - r.last >= DAY - 1e3 && !this.c.getWebSockets().length) { this.r = this.g = null; return this.c.storage.deleteAll(); }
-    await this.save();
+    const r = this.r, now = Date.now(); if (!r) return;
+    if (this.live()) {
+      let ch = false; for (const i of [0, 1]) if (this.on(i) !== !r.away[i]) { r.away[i] = r.away[i] ? 0 : this.web[i] && this.seen[i] || now; ch = true; }
+      const out = [0, 1].filter(i => r.away[i] && this.owes(i) && now - r.away[i] >= this.grace - 200).sort((a, b) => r.away[a] - r.away[b])[0];
+      if (out !== undefined) return this.put('!' + out);
+      const i = this.game().cur; if (r.dl && now >= r.dl && !r.away[i]) { r.miss[i]++; return this.put(r.miss[i] > 1 ? `!${i}t` : '-'); } /* shu yerda-yu, ikki marta otmagan ham yutqazadi */
+      for (const k of [0, 1]) if (r.away[k] && this.owes(k) && r.warn?.[k] !== r.g.id && now - r.away[k] >= WARN - 200) await this.warn(k);
+      if (ch) this.all(); return this.save();
+    }
+    if (now - r.last >= DAY - 1e3 && !this.c.getWebSockets().length) { this.r = this.g = null; return this.c.storage.deleteAll(); }
+    r.dl = 0; await this.save();
   }
 }

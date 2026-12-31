@@ -112,4 +112,4 @@ function plan(g,lvl,rnd){
     if(!best||val>best.val)best={val,at:k.at,ux:dx/d,uy:dy/d,p,sx,sy}}
   const a=(rnd()+rnd()-1)*wob*2,co=Math.cos(a),si=Math.sin(a),p=Math.min(1,Math.max(.02,best.p*(1+(rnd()-.5)*wob*3))),v=vel(best.ux*co-best.uy*si,best.ux*si+best.uy*co,p,g.mode);
   return[best.at,v[0],v[1],best.sx,best.sy]}
-if(typeof module!=='undefined')module.exports={newGame,plan,dry,enc,dec,shooter,rng,copy,step,still,shoot,settle,layout,MAPS,vel,RULE,pass};
+if(typeof module!=='undefined')module.exports={newGame,plan,dry,enc,dec,shooter,rng,copy,step,still,shoot,settle,layout,MAPS,vel,RULE,pass,who};

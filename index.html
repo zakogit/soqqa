@@ -100,7 +100,7 @@ nav i{position:absolute;top:1px;left:calc(50% + 12px);box-shadow:0 0 0 2px var(-
 .pl{background:var(--deep);color:#fff;border-radius:14px;padding:6px 12px;border:3px solid var(--deep);display:flex;gap:10px;align-items:center;justify-content:space-between}
 .pl[hidden],#rd[hidden]{display:none}
 .pl.r{flex-direction:row-reverse}.pl.r>div{justify-items:end}
-.pl.on{border-color:var(--sun)}
+.pl.on{border-color:var(--sun)}.pl.gone{opacity:.6}.pl.gone .sc>span{text-decoration:line-through;text-decoration-thickness:3px}
 .pl>div{display:grid;gap:5px;min-width:0}
 .pl b{font-weight:700;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .pips{display:flex;gap:5px}.pips i{width:11px;height:11px;border-radius:50%;background:#ffffff26;transition:background .2s}
@@ -318,7 +318,7 @@ aside h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(
 </style>
 <section class="band" id="qoidalar">
   <h2 data-t>Uch o‘yin, bitta harakat</h2>
-  <p class="fair" data-t>Uch davra o‘ynaladi. Har davrada ikkalangiz bir xil terilgan maydonda 3 tadan otasiz, shuning uchun kim birinchi boshlashi farq qilmaydi. Ko‘p ochko yiqqan yutadi, teng bo‘lsa yana bir davra.</p>
+  <p class="fair" data-t>Uch davra o‘ynaladi. Har davrada ikkalangiz bir xil terilgan maydonda 3 tadan otasiz, shuning uchun kim birinchi boshlashi farq qilmaydi. Ko‘p ochko yiqqan yutadi, teng bo‘lsa yana bir davra. O‘yin tugamasdan chiqib ketgan odamga texnik mag‘lubiyat yoziladi.</p>
   <div class="rt"><button data-t>Doira</button><button data-t>Chuqurcha</button><button data-t>Oshiq</button><button data-t>Zarba</button></div>
   <div class="rules">
     <article class="on"><canvas id="r1" aria-hidden="true"></canvas><h3 data-t>Doira</h3><ol>

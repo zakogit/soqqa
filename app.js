@@ -47,7 +47,7 @@ function view(v){const ch=document.body.dataset.v!==v;document.body.dataset.v=v;
 for(const e of[...tabs,document.querySelector('.logo')])e.onclick=q=>{q.preventDefault();sound();if(e.className==='logo')roll($('lg'),logo,-80,900,0,true);view(e.hash.slice(1))};
 /* telefonda sozlamalar pastdan chiqadigan varaqda */
 function sheet(o){const s=$('set'),was=s.classList.contains('open');if(o===was)return;s.classList.toggle('open',o);$('shade').hidden=!o;s.scrollTop=0;if(o)$('sx').focus({preventScroll:true});else if(s.contains(document.activeElement))$('setb').focus({preventScroll:true})}
-$('setb').onclick=()=>{if(!live())return sheet(true);const n=N;if(Date.now()-n.ask<4500){quit();return fresh()}n.ask=Date.now();toast(t('Chiqsangiz, {x} yutadi. Chiqish uchun yana bosing.',{x:foe()}))};$('sx').onclick=$('shade').onclick=()=>sheet(false);addEventListener('keydown',e=>{if(e.key==='Escape')sheet(false)});
+$('setb').onclick=()=>{if(!live())return sheet(true);const n=N;if(Date.now()-n.ask<4500){quit();return fresh()}n.ask=Date.now();toast(t('Chiqsangiz, sizga texnik mag‘lubiyat yoziladi. Chiqish uchun yana bosing.'))};$('sx').onclick=$('shade').onclick=()=>sheet(false);addEventListener('keydown',e=>{if(e.key==='Escape')sheet(false)});
 const rt=[...document.querySelectorAll('.rt button')],ra=[...document.querySelectorAll('.rules article')];
 const rule=n=>{an(ra[n],[{transform:'translateX(18px)',opacity:.2},{transform:'none',opacity:1}],280,{easing:'cubic-bezier(.2,.9,.3,1)'});rt.forEach((b,i)=>b.setAttribute('aria-pressed',i===n));ra.forEach((x,i)=>x.classList.toggle('on',i===n))};rt.forEach((b,i)=>b.onclick=()=>rule(i));rule(0);
 /* ---------- profil ---------- */
@@ -98,14 +98,14 @@ function fly(to,i){const s=FL.shift(),r=to.getBoundingClientRect(),f=cv.getBound
   const a=an(d,[{transform:`translate(${x}px,${y}px) scale(2.1)`},{transform:`translate(${x*.35}px,${y*.45-26}px) scale(1.8)`,offset:.55},{transform:'scale(1)'}],s?620:360,{delay:i*110,easing:'cubic-bezier(.45,.05,.4,1)'});if(a)a.onfinish=()=>d.remove();else d.remove()}
 /* hisob: ism, shu navbatda qolgan otishlar, yig‘ilgan ochko; o‘rtada davra raqami */
 function hud(){const nm=names(),solo=G.opp==='solo',c=G.hold?G.hold.cur:G.cur,lf=G.hold?0:G.left,rd=(G.hold?G.hold.tu:G.over?G.tu-1:G.tu)>>1;$('yard').classList.toggle('solo',solo);$('p1').hidden=$('rd').hidden=solo;
-  [0,1].forEach(i=>{const e=$('p'+i),b=e.querySelector('b'),n=e.querySelector('.sc'),p=e.querySelector('.pips'),on=!solo&&!G.over&&c===i;b.textContent=nm[i];e.classList.toggle('on',on);if(on&&lit!==i){lit=i;nudge(e)}
+  [0,1].forEach(i=>{const e=$('p'+i),b=e.querySelector('b'),n=e.querySelector('.sc'),p=e.querySelector('.pips'),on=!solo&&!G.over&&c===i;b.textContent=nm[i];e.classList.toggle('on',on);e.classList.toggle('gone',G.over&&G.gone===i);if(on&&lit!==i){lit=i;nudge(e)}
     const v=solo?t('{a} ochko · {b} otish qoldi',{a:G.sc[0],b:G.left}):String(G.sc[i]);if(n.dataset.v!==v){const up=n.dataset.v&&G.sc[i]>0;n.dataset.v=v;n.firstChild.textContent=v;if(up){if(!solo&&!G.watch)for(let k=0;FL.length&&k<4;k++)fly(n,k);an(n.firstChild,[{transform:'none'},{transform:'scale(1.45)',offset:.4},{transform:'none'}],420,{delay:solo?0:460})}}
     [...p.children].forEach((d,k)=>d.classList.toggle('f',on&&k<lf));p.setAttribute('aria-label',on?t('Qolgan otish: {n}',{n:lf}):'')});
   const x=rd<RULE.rounds?`${rd+1}/${RULE.rounds}`:'+'+(rd+1-RULE.rounds);if($('rd').textContent!==x){$('rd').textContent=x;if(rdn!==rd)an($('rd'),[{transform:'rotate(-200deg) scale(.4)'},{transform:'none'}],520);rdn=rd}$('rd').setAttribute('aria-label',rd<RULE.rounds?t('{n}-davra',{n:rd+1}):t('Qo‘shimcha davra'));
   chip();const on=phase==='aim';$('ctl').classList.toggle('off',!on);$('posw').classList.toggle('off',!(on&&G.onLine));if(on&&G.onLine)$('pos').value=G.at}
 /* pastki qator: do‘st bilan o‘yin holati va o‘yin turi */
 const live=()=>!!(N&&N.gid&&G&&G.opp==='net'&&!G.over);
-function chip(){const l=live(),w=N&&!N.gid&&!N.end&&$('fr').hidden,x=l?t('{x} bilan o‘ynayapsiz',{x:foe()}):w?t('Do‘st kutilmoqda…'):t('Do‘st bilan o‘ynash');if($('frt').textContent!==x)$('frt').textContent=x;$('frb').className=l?'live':w?'wait':'';$('sett').textContent=l?t('Chiqish'):t(GN[G&&G.st!=null?G.mode:cfg.mode]);$('setb').classList.toggle('out',l);$('ctl').classList.toggle('easy',P.plays<2)}
+function chip(){const l=live(),w=N&&!N.gid&&!N.end&&$('fr').hidden,x=l?t('{x} bilan',{x:foe()}):w?t('Do‘st kutilmoqda…'):t('Do‘st bilan o‘ynash');if($('frt').textContent!==x)$('frt').textContent=x;$('frb').className=l?'live':w?'wait':'';$('sett').textContent=l?t('Chiqish'):t(GN[G&&G.st!=null?G.mode:cfg.mode]);$('setb').classList.toggle('out',l);$('ctl').classList.toggle('easy',P.plays<2)}
 let born=0;
 function start(g,q=[]){if(N&&N.gid&&g.opp!=='net')quit();tok++;born=performance.now();FL=[];lit=-1;['p0','p1'].forEach(i=>$(i).querySelector('.sc').dataset.v='');G=g;Q=q;aim=drag=inc=null;fx=[];phase='idle';$('end').hidden=true;base=null;spin(0,0);turn('')}
 const rnd6=()=>1+Math.floor(Math.random()*899999);
@@ -130,7 +130,7 @@ function turn(pre){
   const nm=names()[G.cur];if(phase==='aim'&&!store.get('tut',0))pre=how();else if(!pre)pre=lead();
   if(Q.length){hud();say(pre||t('{x} otyapti',{x:G.watch?G.watch:nm}));auto(()=>Q.shift(),pre?800:500);return}
   hud();kick();
-  if(phase==='aim'){if(G.opp==='net'&&!seen())toast(t('Navbat sizda'));say(pre||(G.opp==='solo'&&cfg.goal!=null&&G.left===5?t('{x} shu maydonda {n} ochko olgan. 5 otishda undan o‘ting.',{x:cfg.who?cap(cfg.who):t('Do‘stingiz'),n:cfg.goal}):G.opp==='two'?t('{x} otadi',{x:nm}):t('Navbat sizda')))}
+  if(phase==='aim'){if(G.opp==='net'&&!seen())toast(t('Navbat sizda'));say(pre||(G.opp==='solo'&&cfg.goal!=null&&G.left===5?t('{x} shu maydonda {n} ochko olgan. 5 otishda undan o‘ting.',{x:cfg.who?cap(cfg.who):t('Do‘stingiz'),n:cfg.goal}):G.opp==='two'?t('{x} otadi',{x:nm}):t('Navbat sizda')));if(G.opp==='net')poll()}
   else if(G.opp==='bot'){say(pre||t('{x} mo‘ljallayapti',{x:nm}));auto(()=>plan(G,tier(),Math.random),pre?750:350)}
   else{phase='wait';say(pre||t('{x} o‘ylayapti',{x:nm}));poll()}}
 /* bot yoki qayta ko‘rsatish otadi: avval mo‘ljal ko‘rinadi */
@@ -159,7 +159,7 @@ function finish(){
   if(G.watch){cfg.goal=G.sc[0];const s=G.sc[0];return card({h:t('{x}: {n} ochko',{x:G.watch,n:s}),d:t('Endi siz o‘ting.'),b:[[t('O‘ynash'),fresh]]})}
   P.plays++;log('play');if(duel){if(won){P.wins++;P.row++;P.best=Math.max(P.best,P.row)}else P.row=0}
   let st=null;if(G.st!=null&&won){const d=G.sc[0]-G.sc[1],k=GAP[G.mode];st=d>=k?3:d>=k/2?2:1;P.stars[G.st]=Math.max(P.stars[G.st]||0,st)}
-  save();bump('play');if(won){bump('win');if(G.map!=='h')bump('map'+G.map);if(G.mode==='o')bump('osh');if(G.sc[me]-G.sc[1-me]>=3)bump('dry')}
+  save();bump('play');if(won){bump('win');if(G.map!=='h')bump('map'+G.map);if(G.mode==='o')bump('osh');if(G.gone==null&&G.sc[me]-G.sc[1-me]>=3)bump('dry')}
   const nw=unlock(),extra=nw>=0?' '+t('Yangi soqqa: {x}',{x:skn(SK[nw])})+'.':'',take=nw>=0?[[t('Shu soqqani olish'),()=>{pick(nw);fresh()}]]:[];stat();
   if(G.opp==='solo'){const s=G.sc[0],k='b2'+G.mode+G.map+G.seed,b=store.get(k,0);if(s>b)store.set(k,s);if(G.seed===day())bump('day');
     const who=cfg.who?cap(cfg.who):t('Do‘stingiz');
@@ -168,7 +168,7 @@ function finish(){
   if(G.opp==='two'){if(G.tour)return tourDone();return card({h:t('{x} yutdi',{x:names()[G.win]}),d:t('Hisob {a}:{b}.',{a:G.sc[0],b:G.sc[1]}),snd:true,b:[[t('Yana o‘ynash'),fresh]]})}
   if(G.st!=null){road();const i=G.st,nx=i+1<STG.length;return card({h:won?t('{x} yutildi!',{x:t(STG[i].n)}):t('Bu safar {x} yutdi',{x:t(STG[i].n)}),d:score+(won&&!nx?' '+t('Yo‘l tugadi. Endi hamma yulduzni yig‘ing.'):'')+(won&&st<3?' '+t('Uch yulduz uchun {n} ochko farq kerak.',{n:GAP[G.mode]}):'')+extra,st:won?st:null,snd:won,art:nw>=0?SK[nw]:STG[i],
     b:[won&&nx?[t('Keyingi raqib'),()=>stage(i+1)]:[t('Yana urinish'),()=>stage(i)],...(won&&nx?[[t('Yana urinish'),()=>stage(i)]]:[]),...take]})}
-  if(G.opp==='net'){card({h:won?t('Yutdingiz!'):t('Bu safar {x} yutdi',{x:foe()}),d:'',snd:won,art:nw>=0?SK[nw]:0,b:[[t('Yana o‘ynash'),again],[t('Chiqish'),()=>{quit();fresh()}]]});N.d=(G.gone===1-me?t('{x} o‘yindan chiqib ketdi.',{x:foe()}):score)+extra;const y=[SK[N.st?.p[1-me]?.s]?.p,...(N.st?.p[1-me]?.x||'').split('.')].find(x=>GOODS[x]&&!has(x)&&price(x));$('en').hidden=!y;if(y){$('en').textContent=t('{x} «{y}» bilan o‘ynadi. Ko‘rish',{x:foe(),y:gn(y)});$('en').onclick=()=>{sound();buyOpen(y)}}return netEnd()}
+  if(G.opp==='net'){const x=foe(),q=G.gone!=null;store.set('live',0);card({h:q?won?t('Texnik g‘alaba!'):t('Texnik mag‘lubiyat'):won?t('Yutdingiz!'):t('Bu safar {x} yutdi',{x}),d:'',snd:won,art:nw>=0?SK[nw]:0,b:[[t('Yana o‘ynash'),again],[t('Chiqish'),()=>{quit();fresh()}]]});N.d=(!q?score:G.idle?won?t('{x} ikki marta navbatini o‘tkazib yubordi.',{x}):t('Ikki marta navbatingizni o‘tkazib yubordingiz.'):won?t('{x} o‘yin tugamasdan chiqib ketdi.',{x}):t('O‘yin tugamasdan chiqib ketgansiz.'))+extra;const y=[SK[N.st?.p[1-me]?.s]?.p,...(N.st?.p[1-me]?.x||'').split('.')].find(x=>GOODS[x]&&!has(x)&&price(x));$('en').hidden=!y;if(y){$('en').textContent=t('{x} «{y}» bilan o‘ynadi. Ko‘rish',{x:foe(),y:gn(y)});$('en').onclick=()=>{sound();buyOpen(y)}}return netEnd()}
   const T=G.try;if(T&&!full(T)&&price(T))return card({h:won?t('Yutdingiz!'):t('Bu safar raqib yutdi'),d:score+' '+t('«{x}» yoqdimi?',{x:gn(T)}),snd:won,art:partsOf(T).map(skOf).find(Boolean)||0,b:[[t('{n} yulduzga olish',{n:price(T)}),()=>buyOpen(T)],[t('Yana o‘ynash'),fresh]]});
   card({h:won?t('Yutdingiz!'):t('Bu safar raqib yutdi'),d:score+(won?extra||nextUp():''),snd:won,art:nw>=0?SK[nw]:0,b:[[t('Yana o‘ynash'),fresh],...(take.length?take:[[t('Do‘st bilan o‘ynash'),friend]])]})}
 const nextUp=()=>{const s=SK.find(s=>!s.p&&s.w>P.wins);return s?' '+t('Keyingi soqqagacha g‘alaba: {n}.',{n:s.w-P.wins}):''};
@@ -381,9 +381,12 @@ const allow=()=>{const u=TW?.initDataUnsafe?.user;if(N&&!N.gid&&u&&!u.allows_wri
 function friend(){sound();sheet(false);if(!API){window.open('https://soqqa.saqla.workers.dev/#dost','_blank','noopener');return}
   if(live())return;view('oyin');if(N&&!N.gid){$('fr').hidden=false;return friendUI()}
   enter([...crypto.getRandomValues(new Uint8Array(6))].map(x=>'abcdefghjkmnpqrstuvwxyz23456789'[x%31]).join(''),true,cfg.mode)}
-function enter(code,host,mode){if(N&&N.code===code&&!N.end){$('fr').hidden=!!N.gid;return friendUI()}quit();
-  const n=N={code,host,mode,side:host?0:1,st:null,ws:null,fresh:true,gid:0,log:[],q:[],dl:0,sent:!host,note:null,err:'',end:false,at:0,tries:0,bk:'',ask:0,http:false,out:[]};
-  n.iv=setInterval(()=>pulse(n),1000);log('room');join(n);$('fr').hidden=false;$('end').hidden=true;friendUI();popIn($('fr').firstElementChild,360,0,-30)}
+/* o‘yin tugamasdan ketgan odamga mag‘lubiyat yoziladi. Ilova yopilib qolsa, qayta ochilganda o‘sha o‘yinga qaytadi (server 30 soniya kutadi) */
+const lose=()=>{P.plays++;P.row=0;save();stat()};
+function back(){const v=store.get('live',0);if(!v?.c)return;if(!N)enter(v.c,false,v.m,true);else if(N.code!==v.c){store.set('live',0);lose()}}
+function enter(code,host,mode,quiet){if(N&&N.code===code&&!N.end){$('fr').hidden=!!N.gid;return friendUI()}quit();
+  const lv=store.get('live',0),n=N={code,host,mode,side:host?0:1,st:null,ws:null,ret:lv?.c===code?lv.g:0,quiet,awd:0,fresh:lv?.c!==code,gid:0,log:[],q:[],dl:0,sent:!host,note:null,err:'',end:false,at:0,tries:0,bk:'',ask:0,http:false,out:[]};
+  n.iv=setInterval(()=>pulse(n),1000);log('room');join(n);if(quiet)return chip();$('fr').hidden=false;$('end').hidden=true;friendUI();popIn($('fr').firstElementChild,360,0,-30)}
 function join(n){clearTimeout(n.rt);n.err='';if(n.http)return ask(n,0);let w;try{w=n.ws=new WebSocket(API.replace(/^http/,'ws')+'/room?c='+n.code)}catch{return drop(n)}n.at=Date.now();setTimeout(()=>{if(N===n&&n.ws===w&&w.readyState===0){w.onclose=null;w.close();n.tries=1;drop(n)}},5000);
   w.onopen=()=>{if(n.ws===w){n.at=Date.now();hi(n)}};w.onmessage=e=>{if(N!==n||n.ws!==w)return;n.at=Date.now();n.tries=0;if(e.data==='pong')return;let m;try{m=JSON.parse(e.data)}catch{return}got(n,m)};
   w.onclose=()=>{if(N===n&&n.ws===w)drop(n)}}
@@ -394,33 +397,33 @@ async function ask(n,ms){clearTimeout(n.rt);if(n.busy){n.now=true;return}if(ms){
 function drop(n){n.ws=null;if(n.end||N!==n)return;if(!n.st&&n.tries>=1){n.http=true;n.tries=0;return ask(n,0)}n.rt=setTimeout(()=>N===n&&join(n),[300,900,1800,3000][Math.min(3,n.tries++)])}
 /* har soniyada: aloqa tirikmi va vaqt qancha qoldi */
 function pulse(n){if(N!==n)return clearInterval(n.iv);const q=Date.now()-n.at;if(n.http);else if(n.ws&&q>27000){const w=n.ws;n.ws=null;w.onclose=null;w.close();drop(n)}else if(q>18000&&n.ws?.readyState===1)n.ws.send('ping');
-  if(!live()||!n.dl)return;const s=Math.max(0,Math.ceil((n.dl-Date.now())/1000));if(phase==='aim'&&s<=10)say(t('{n} soniya qoldi',{n:s}));else if(phase==='wait'&&!foeOn())say(t('{x} uzilib qoldi, kutyapmiz: {n}',{x:foe(),n:s}))}
-function quit(){const n=N;if(!n)return;n.end=true;clearInterval(n.iv);clearTimeout(n.rt);clearTimeout(n.ct);if(n.http)try{fetch(API+'/room?c='+n.code,{method:'POST',keepalive:true,headers:{'content-type':'application/json'},body:JSON.stringify({...card0(n),open:0,m:[...n.out,{t:'bye'}]})}).catch(()=>{})}catch{}else tx(n,{t:'bye'});const w=n.ws;N=null;if(w)setTimeout(()=>w.close(),200);$('fr').hidden=true;guard(false);if(G)chip()}
+  if(!live()||!n.dl)return;const s=Math.max(0,Math.ceil((n.dl-Date.now())/1000));const w=n.awd?Math.max(0,Math.ceil((n.awd-Date.now())/1000)):0;if(phase==='aim'&&s<=10)say(t('{n} soniya qoldi',{n:s}));else if(n.awd&&(phase==='aim'||phase==='wait'))say(t('{x} chiqib ketdi. {n} soniyada qaytmasa, siz yutasiz',{x:foe(),n:w}))}
+function quit(dup){const n=N;if(!n)return;if(!dup&&live()){store.set('live',0);lose()}n.end=true;clearInterval(n.iv);clearTimeout(n.rt);clearTimeout(n.ct);if(n.http)try{fetch(API+'/room?c='+n.code,{method:'POST',keepalive:true,headers:{'content-type':'application/json'},body:JSON.stringify({...card0(n),open:0,m:[...n.out,{t:'bye'}]})}).catch(()=>{})}catch{}else tx(n,{t:'bye'});const w=n.ws;N=null;if(w)setTimeout(()=>w.close(),200);$('fr').hidden=true;guard(false);if(G)chip()}
 const guard=on=>{if(TW?.isVersionAtLeast?.('6.2'))try{on?TW.enableClosingConfirmation():TW.disableClosingConfirmation()}catch{}};
-const put=(g,x)=>{if(x[0]==='!'){g=copy(g);g.over=true;g.win=1-+x[1];g.gone=+x[1];return g}if(x==='-'){g=copy(g);g.n++;pass(g,{});return g}return dry(g,dec(x))[0]};
+const put=(g,x)=>{if(x[0]==='!'){g=copy(g);g.over=true;g.win=1-+x[1];g.gone=+x[1];g.idle=x[2]==='t';return g}if(x==='-'){g=copy(g);g.n++;pass(g,{});return g}return dry(g,dec(x))[0]};
 function got(n,m){
-  if(m.t==='full'||m.t==='dup'){n.end=true;n.err=m.t;if(m.t==='dup'){quit();toast(t('O‘yin boshqa oynada ochildi'));fresh()}else friendUI();return}
+  if(m.t==='full'||m.t==='dup'){n.end=true;n.err=m.t;if(m.t==='dup'){quit(true);toast(t('O‘yin boshqa oynada ochildi'));fresh()}else friendUI();return}
   if(m.t==='note'){n.note=!!m.ok;return friendUI()}
   if(m.t==='shot'){if(m.g!==n.gid)return;if(m.i!==n.log.length+n.q.length)return hi(n);n.q.push(m.s);n.dl=m.ms?Date.now()+m.ms:0;return poll()}
-  if(m.t!=='room')return;const g=m.g,on=foeOn();n.st=m;n.side=m.me;n.fresh=false;if(!g||m.again[m.me])n.mode=m.mode;
+  if(m.t!=='room')return;const g=m.g,on=foeOn();n.st=m;n.side=m.me;n.fresh=false;n.awd=g?.aw?.[1-m.me]?Date.now()+g.aw[1-m.me]:0;if(n.ret){const same=g&&g.id===n.ret;n.ret=0;if(!same){store.set('live',0);lose();if(n.quiet){quit();return}hi(Object.assign(n,{fresh:true}));n.fresh=false}else if(n.quiet&&!m.g.log.some(x=>x[0]==='!'))toast(t('O‘yinga qaytdingiz'))}if(!g||m.again[m.me])n.mode=m.mode;
   if(g){n.dl=g.ms?Date.now()+g.ms:0;
     if(g.id!==n.gid){n.gid=g.id;n.log=[];n.q=[];if(m.cd&&!g.log.length)return count(n,g);let s=newGame(g.mode,'net',g.seed,g.first,g.map);for(const x of g.log)s=put(s,x);n.log=[...g.log];if(s.over&&m.again[m.me]){n.over=s;return friendUI()}return play(n,s)}
     const a=[...n.log,...n.q];if(a.length<=g.log.length&&a.every((x,i)=>x===g.log[i])){n.q.push(...g.log.slice(a.length));poll()}
     else if(g.log.every((x,i)=>x===a[i]))for(let i=g.log.length;i<a.length;i++)tx(n,{t:'shot',g:g.id,i,s:a[i]});
     else{let s=newGame(g.mode,'net',g.seed,g.first,g.map);for(const x of g.log)s=put(s,x);n.log=[...g.log];n.q=[];return play(n,s)}}
-  friendUI();if(G?.opp==='net'){hud();if(G.over)netEnd();else if(on!==foeOn()&&phase==='wait')say(foeOn()?t('{x} qaytdi',{x:foe()}):t('{x} uzilib qoldi, kutyapmiz',{x:foe()}))}}
-function play(n,g){$('fr').hidden=true;n.bk='';guard(true);start(g)}
+  friendUI();if(G?.opp==='net'){hud();if(G.over)netEnd();else if(on!==foeOn()&&(phase==='wait'||phase==='aim')&&(foeOn()||n.awd))say(foeOn()?t('{x} qaytdi',{x:foe()}):t('{x} chiqib ketdi. {n} soniyada qaytmasa, siz yutasiz',{x:foe(),n:Math.ceil((n.awd-Date.now())/1000)}))}}
+function play(n,g){$('fr').hidden=true;n.bk='';guard(!g.over);if(!g.over)store.set('live',{c:n.code,m:n.mode,g:n.gid});start(g)}
 /* 3, 2, 1: ikkalasida bir vaqtda */
 function count(n,g){$('toast').hidden=true;view('oyin');sheet(false);buyClose();tok++;phase='idle';aim=drag=null;$('end').hidden=true;$('ctl').classList.add('off');$('fr').hidden=false;n.cd=3;friendUI();chip();chime(true);
   const step=()=>{if(N!==n)return;if(!n.cd){play(n,newGame(g.mode,'net',g.seed,g.first,g.map));return}$('fv').textContent=n.cd;an($('fv'),[{transform:'scale(1.9)',opacity:0},{transform:'none',opacity:1}],380);tick(700);n.cd--;n.ct=setTimeout(step,850)};n.ct=setTimeout(step,500)}
 function sendShot(sh){const s=enc(sh),n=N;n.log.push(s);n.dl=Date.now()+47000;tx(n,{t:'shot',g:n.gid,i:n.log.length-1,s})}
 /* do‘stining otishi, vaqt tugashi yoki chiqib ketishi navbati bilan ko‘rsatiladi */
 function poll(){const n=N;if(!n||!live()||!n.q.length)return;const x=n.q[0];if(phase!=='wait'&&!(phase==='aim'&&(x==='-'||x[0]==='!')))return;n.q.shift();n.log.push(x);aim=drag=null;
-  if(x[0]==='!'){Object.assign(G,{over:true,win:1-+x[1],gone:+x[1]});return turn('')}
+  if(x[0]==='!'){Object.assign(G,{over:true,win:1-+x[1],gone:+x[1],idle:x[2]==='t'});return turn('')}
   if(x==='-'){const me=G.cur===side(),k=foe();G.n++;pass(G,{});born=performance.now();return turn(me?t('Vaqt tugadi, navbat o‘tdi'):t('{x} ulgurmadi, navbat o‘tdi',{x:k}))}
   phase='think';inc=true;say(t('{x} otyapti',{x:foe()}));auto(()=>dec(x),120)}
 function again(){const n=N;if(!n)return fresh();tx(n,{t:'again'});n.st.again[n.side]=1;if(!foeOn()){$('end').hidden=true;n.over=G;$('fr').hidden=false;return friendUI()}netEnd()}
-function netEnd(){const n=N;if(!n||!n.st)return;const a=n.st.again,me=a[n.side],o=a[1-n.side],b=$('eb').firstChild,x=foe();$('ed').textContent=n.d+' '+(o&&!me?t('{x} yana o‘ynamoqchi!',{x}):me?t('{x} rozi bo‘lishini kutyapmiz…',{x}):!foeOn()&&G.gone==null?t('{x} chiqib ketdi.',{x}):'');if(b){b.classList.toggle('dim',!!me);if(o&&!me&&!n.nud){n.nud=1;nudge(b,1.08);tick(700)}if(!o)n.nud=0}}
+function netEnd(){const n=N;if(!n||!n.st)return;const a=n.st.again,me=a[n.side],o=a[1-n.side],b=$('eb').firstChild,x=foe();$('ed').textContent=n.d+' '+(o&&!me?t('{x} yana o‘ynamoqchi!',{x}):me?t('{x} rozi bo‘lishini kutyapmiz…',{x}):!foeOn()&&G.gone==null?t('O‘yin tugagach, {x} chiqib ketdi.',{x}):'');if(b){b.classList.toggle('dim',!!me);if(o&&!me&&!n.nud){n.nud=1;nudge(b,1.08);tick(700)}if(!o)n.nud=0}}
 /* do‘st kartasi: bitta ekran, holatiga qarab matni almashadi */
 function friendUI(){const n=N;if(!n||$('fr').hidden){if(G)chip();return}const st=n.st,o=st?.p[1-n.side],go=!!n.cd,key='r'+n.mode+'-'+n.code,x=foe();chip();
   const full=n.err==='full',err=n.err==='net';$('fr').classList.toggle('cnt',go);
@@ -458,7 +461,7 @@ $('lang').onchange=e=>{L=e.target.value;store.set('lang',L);tongue();if(G){hud()
 /* ---------- boshlash ---------- */
 const go2=()=>VW.includes(location.hash.slice(1))?view(location.hash.slice(1)):openLink(location.hash)&&view('oyin');
 addEventListener('hashchange',go2);
-const boot=d=>{const s=d&&d.g;if(s&&Array.isArray(s.bs)&&s.map&&s.opp!=='net'&&!s.over&&shooter(s)){Object.assign(cfg,d.c);TT=d.tt;sync();soloText();tourUI();start(s)}else{sync();const sp=TW?.initDataUnsafe?.start_param||'';if(!openLink(sp||location.hash))fresh();if(store.get('dl',0)!==day())$('nk').hidden=false;const g=/^shop(?:-([a-z-]+))?(?:_(?:ru|en))?$/.exec(sp),q=/(?:^|#)s-([0-9a-f]{12})/.exec(sp||location.hash);if(g){view('kolleksiya');if(g[1]&&itemOf(g[1]))buyOpen(g[1])}if(q)giftOpen(q[1])}};
+const boot=d=>{const s=d&&d.g;if(s&&Array.isArray(s.bs)&&s.map&&s.opp!=='net'&&!s.over&&shooter(s)){Object.assign(cfg,d.c);TT=d.tt;sync();soloText();tourUI();start(s)}else{sync();const sp=TW?.initDataUnsafe?.start_param||'';if(!openLink(sp||location.hash))fresh();back();if(store.get('dl',0)!==day())$('nk').hidden=false;const g=/^shop(?:-([a-z-]+))?(?:_(?:ru|en))?$/.exec(sp),q=/(?:^|#)s-([0-9a-f]{12})/.exec(sp||location.hash);if(g){view('kolleksiya');if(g[1]&&itemOf(g[1]))buyOpen(g[1])}if(q)giftOpen(q[1])}};
 if(TW)try{TW.ready();TW.expand();if(TW.isVersionAtLeast('7.7'))TW.disableVerticalSwipes()}catch{}
 tongue();snd();logo();view(VW.includes(location.hash.slice(1))?location.hash.slice(1):'oyin');cloudLoad();shopLoad();addEventListener('resize',align);TW?.onEvent?.('viewportChanged',align);
 roll($('lg'),logo,-46,1100,150);const sz=new ResizeObserver(size);sz.observe(cv);let nwd=0;new ResizeObserver(()=>{const w=document.querySelector('nav').clientWidth;if(w!==nwd){if(nwd)ball(false);nwd=w}align()}).observe(document.querySelector('nav'));let sw=0;const sc=new ResizeObserver(()=>{const w=$('r1').clientWidth;if(w&&w!==sw){sw=w;scenes()}});sc.observe($('r1'));
