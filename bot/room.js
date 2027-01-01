@@ -72,7 +72,7 @@ export class Room {
     return E.dry(s, E.dec(x))[0];
   }
   async put(x, not) {
-    const r = this.r, had = [this.owes(0), this.owes(1)], s = this.play(this.game(), x); this.g.s = s; r.g.log.push(x); r.again = [0, 0]; if (s.over) this.c.waitUntil(count(this.env, [x[0] === '!' ? 'm.tech' : 'm.end'], ['play', r.mode + '.net']));
+    const r = this.r, had = [this.owes(0), this.owes(1)], s = this.play(this.game(), x); this.g.s = s; r.g.log.push(x); r.again = [0, 0]; if (s.over) this.c.waitUntil(count(this.env, [(r.z ? 'o.' : 'm.') + (x[0] === '!' ? 'tech' : 'end')], ['play', r.mode + (r.z ? '.onl' : '.net')]));
     for (const i of [0, 1]) if (r.away[i] && !had[i] && this.owes(i)) r.away[i] = Date.now(); /* qo‘shimcha davra boshlandi: muddat shu paytdan */
     this.cast({ t: 'shot', g: r.g.id, i: r.g.log.length - 1, s: x, ms: s.over ? 0 : this.turn + SHOW }, not);
     await this.save(s.over ? 0 : Date.now() + this.turn + SHOW); if (r.away[0] || r.away[1]) this.all();
@@ -80,7 +80,7 @@ export class Room {
   async begin() {
     const r = this.r, first = r.g ? 1 - r.g.first : 0;
     r.g = { id: Date.now() % 1e10, seed: 1 + (crypto.getRandomValues(new Uint32Array(1))[0] % 899999), first, mode: r.mode, map: r.map, at: Date.now(), log: [] };
-    r.again = [0, 0]; r.miss = [0, 0]; r.away = [0, 0]; this.c.waitUntil(count(this.env, ['m.start'])); await this.save(Date.now() + COUNT + this.turn); this.all();
+    r.again = [0, 0]; r.miss = [0, 0]; r.away = [0, 0]; this.c.waitUntil(count(this.env, [r.z ? 'o.start' : 'm.start'])); await this.save(Date.now() + COUNT + this.turn); this.all();
   }
   /* ---------- xabarlar ---------- */
   async webSocketMessage(ws, raw) {
@@ -107,8 +107,8 @@ export class Room {
   async join(q, code) {
     const u = q.d && this.env.BOT_TOKEN ? await user(this.env, String(q.d)) : null, k = u ? 't' + u.id : 'k' + text(q.k, 24); if (k.length < 9 && !u) return -1;
     const me = { k, n: text(q.n, 14), s: Number.isInteger(q.s) && q.s >= 0 && q.s < 100 ? q.s : 0, x: /^[a-z.-]{0,40}$/.test(q.x) ? q.x : '', l: SAY[q.l] ? q.l : 'uz', uid: u?.id || 0 };
-    if (!this.r) this.c.waitUntil(count(this.env, ['m.open']));
-    if (!this.r) this.r = { mode: /^[dco]$/.test(q.mode) ? q.mode : 'd', map: /^[hmbt]$/.test(q.map) ? q.map : 'h', p: [me, null], g: null, again: [0, 0], miss: [0, 0], note: [0, 0], away: [0, 0], dl: 0, code };
+    if (!this.r && !q.z) this.c.waitUntil(count(this.env, ['m.open']));
+    if (!this.r) this.r = { mode: /^[dco]$/.test(q.mode) ? q.mode : 'd', map: /^[hmbt]$/.test(q.map) ? q.map : 'h', p: [me, null], g: null, again: [0, 0], miss: [0, 0], note: [0, 0], away: [0, 0], dl: 0, code, z: q.z ? 1 : 0 }; /* z: onlayn topilgan begona raqib */
     const r = this.r; let i = r.p.findIndex(p => p && p.k === k);
     if (i < 0) { i = r.p[0] ? 1 : 0; if (r.p[i]) return -1; }
     r.p[i] = me; return i;
@@ -119,7 +119,7 @@ export class Room {
     if (r.away[i]) { r.away[i] = 0; if (r.dl && this.game().cur === i) r.dl = Math.max(r.dl, Date.now() + this.turn); } /* qaytdi: o‘yin davom etadi */
     if (open && done) r.again[i] = 1; /* tugagan o‘yin havolasini qayta ochdi: yana o‘ynamoqchi */
     if (o && there && (!r.g || done && r.again[0] && r.again[1])) { await this.begin(); return null; }
-    await this.save(); this.all(); if (!o || there || r.g && !done) return null;
+    await this.save(); this.all(); if (!o || there || r.z || r.g && !done) return null;
     if (!o.uid || !this.env.BOT_TOKEN) return false; if (Date.now() - r.note[1 - i] < 6e4) return true;
     const me = r.p[i], l = SAY[o.l], a = await tg(this.env, 'sendMessage', { chat_id: o.uid, text: l.in(me.n || l.who), reply_markup: { inline_keyboard: [[{ text: '▶️ ' + l.go, url: `${this.env.APP}?startapp=r${r.mode}-${r.code}` }]] } }).catch(() => ({}));
     if (a.ok) { r.note[1 - i] = Date.now(); await this.save(); } return !!a.ok;

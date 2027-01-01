@@ -7,6 +7,7 @@
    POST /claim   o‘yindan: sovg‘ani oladi
    GET  /terms   do‘kon shartlari
    WS   /room    do‘st bilan jonli o‘yin (room.js)
+   POST /match   onlayn raqib qidirish (lobby.js)
    POST /ev      o‘yindan: hisob uchun hodisalar
    POST /stats   egasining dashboardi (panel.html, botda /panel) */
 import { TOKEN, find, same, hookKey, tg, user } from './tg.js';
@@ -14,6 +15,8 @@ import { S, giftFor, giftText, openShop, paid, precheck, pulled, purse, refunds,
 import { events, isOwner, panel } from './stats.js';
 export { user };
 export { Stats } from './stats.js';
+import { match } from './lobby.js';
+export { Lobby } from './lobby.js';
 export { Purse } from './shop.js';
 export { Room } from './room.js';
 const T = {
@@ -127,9 +130,10 @@ export default {
       if (req.method !== 'POST' || !env.BOT_TOKEN) return new Response(null, { status: 404 });
       const r = url.pathname === '/invite' ? await invite(req, env) : await shop(req, env, url.pathname).catch(e => (console.log(String(e)), { error: 'server' })); return Response.json(r, { status: r.error ? 400 : 200, headers: cors });
     }
-    if (url.pathname === '/ev' || url.pathname === '/stats') {
+    if (url.pathname === '/ev' || url.pathname === '/stats' || url.pathname === '/match') {
       const from = req.headers.get('origin'), h = { ...cors, 'access-control-allow-origin': from, 'cache-control': 'no-store' }; if (![new URL(env.SITE).origin, url.origin].includes(from) || !env.BOT_TOKEN) return new Response(null, { status: 404 });
       if (req.method === 'OPTIONS') return new Response(null, { headers: h }); if (req.method !== 'POST') return new Response(null, { status: 404 });
+      if (url.pathname === '/match') return Response.json(env.LOBBY ? await match(req, env).catch(e => (console.log(String(e)), {})) : {}, { headers: h });
       if (url.pathname === '/ev') { await events(req, env).catch(e => console.log('stats', String(e))); return new Response(null, { status: 204, headers: h }); }
       const r = await panel(req, env).catch(e => (console.log(String(e)), { error: 'server' })); return Response.json(r, { status: r.error ? 403 : 200, headers: h });
     }

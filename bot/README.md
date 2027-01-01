@@ -32,3 +32,9 @@ Narsalar, narxlar, to‘plamlar va kun narxi navbati bitta joyda: asosiy papkada
 Botga `/panel` deb yozilganda dashboard ochiladi (`panel.html`). Faqat `SUPPORT` guruhini ochgan odamga ko‘rinadi: bot buni Telegramdan so‘raydi, shuning uchun u guruhda admin bo‘lishi kerak. Guruhsiz ishlatish uchun Cloudflare’da `OWNER` o‘zgaruvchisiga Telegram raqamingizni yozing.
 
 Hisob `stats.js` da yuritiladi. O‘yinchining ismi va Telegram raqami o‘rniga shifrlangan belgi saqlanadi.
+
+## Onlayn raqib (`lobby.js`)
+
+“Onlayn” tugmasi bosilganda o‘yin `POST /match` ga murojaat qiladi. Navbatda boshqa odam bo‘lsa, ikkalasiga bitta xona kaliti beriladi va o‘yin `room.js` da boshlanadi. 5 soniyada hech kim topilmasa, ismli bot bilan boshlanadi. Bot ismi yonida “bot” belgisi turadi. Odam bot bilan o‘ynab turganda ham navbatda qoladi, kimdir kirsa, unga taklif chiqadi.
+
+Onlayn o‘yinga to‘g‘ridan to‘g‘ri havola: `https://t.me/soqqagamesbot/play?startapp=onlayn`
