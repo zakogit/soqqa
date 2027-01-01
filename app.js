@@ -423,7 +423,10 @@ function friend(){if(K)kleave();sound();sheet(false);if(!API){window.open('https
   enter([...crypto.getRandomValues(new Uint8Array(6))].map(x=>'abcdefghjkmnpqrstuvwxyz23456789'[x%31]).join(''),true,cfg.mode)}
 /* o‘yin tugamasdan ketgan odamga mag‘lubiyat yoziladi. Ilova yopilib qolsa, qayta ochilganda o‘sha o‘yinga qaytadi (server 30 soniya kutadi) */
 const lose=()=>{P.plays++;P.row=0;save();stat()};
-function back(){const v=store.get('live',0);if(!v?.c)return;if(!N)enter(v.c,false,v.m,true,v.z);else if(N.code!==v.c){store.set('live',0);lose()}}
+function back(){const v=store.get('live',0),w=store.get('pt',0);if(K){if(v?.c){store.set('live',0);lose()}return}
+  /* guruh o‘yini paytida ilova yopilib qolgan bo‘lsa, 2 daqiqagacha o‘sha xonaga qaytadi */
+  if(w?.c&&!N){store.set('pt',0);if(Date.now()-w.t<12e4)return party(w.c,w.m,true)}
+  if(!v?.c)return;if(!N)enter(v.c,false,v.m,true,v.z);else if(N.code!==v.c){store.set('live',0);lose()}}
 function enter(code,host,mode,quiet,z){if(K)kleave();calloff();unlinger();if(N&&N.code===code&&!N.end){$('fr').hidden=!!N.gid;return friendUI()}quit();
   const lv=store.get('live',0),n=N={code,host,mode,z:z?1:0,side:host?0:1,st:null,ws:null,ret:lv?.c===code?lv.g:0,quiet,awd:0,fresh:lv?.c!==code,gid:0,log:[],q:[],dl:0,sent:!host,note:null,err:'',end:false,at:0,tries:0,bk:'',ask:0,http:false,out:[]};
   n.iv=setInterval(()=>pulse(n),1000);if(!z)log('friend');join(n);if(quiet)return chip();$('fr').hidden=false;$('end').hidden=true;friendUI();popIn($('fr').firstElementChild,360,0,-30)}
@@ -513,10 +516,10 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){if(LG)unli
    Hamma bir vaqtda, har kim o‘z maydonida otadi: maydon hammada bir xil. Davra, vaqt va ochkoni server (bot/party.js) yuritadi.
    K = xona: K.st serverdan kelgan to‘liq holat, K.log shu davradagi otishlarim. Ekrandagi maydon G.pt = davra raqami */
 const kme=()=>K?.st?.p.find(p=>p.id===K.st.me),ksum=p=>p.sc.reduce((a,b)=>a+(b||0),0),kname=p=>p.id===K.st.me?t('Siz'):p.n,ktx=(k,m)=>{if(k.http){k.q.push(m);kask(k,0)}else if(k.ws?.readyState===1)k.ws.send(JSON.stringify(m))};
-const kcard=k=>({t:'hi',open:k.st?0:1,d:TW?.initData||'',k:ID,n:(TW?.initDataUnsafe?.user?.first_name||$('nick').value).trim().slice(0,14),s:skin,x:[LOOK.i,LOOK.e].filter(x=>has(x)||lent(x)).join('.'),l:L,mode:k.mode});
-function party(code,mode){sound();sheet(false);buyClose();if(!API){window.open('https://soqqa.saqla.workers.dev/#guruh','_blank','noopener');return}
+const kcard=k=>({t:'hi',open:k.st||k.ret?0:1,d:TW?.initData||'',k:ID,n:(TW?.initDataUnsafe?.user?.first_name||$('nick').value).trim().slice(0,14),s:skin,x:[LOOK.i,LOOK.e].filter(x=>has(x)||lent(x)).join('.'),l:L,mode:k.mode});
+function party(code,mode,again){sound();sheet(false);buyClose();if(!API){window.open('https://soqqa.saqla.workers.dev/#guruh','_blank','noopener');return}
   if(live())return;if(K&&(!code||K.code===code)&&!K.end)return kUI();if(N)quit();calloff();unlinger();kleave();view('oyin');
-  const k=K={code:code||[...crypto.getRandomValues(new Uint8Array(6))].map(x=>'abcdefghjkmnpqrstuvwxyz23456789'[x%31]).join(''),mode:mode||cfg.mode,own:!code,st:null,ws:null,http:false,q:[],log:[],key:'',at:0,tries:0,dl:0,err:'',end:false,out:0,cd:0,won:0,bk:''};
+  const k=K={again:0,ret:again,code:code||[...crypto.getRandomValues(new Uint8Array(6))].map(x=>'abcdefghjkmnpqrstuvwxyz23456789'[x%31]).join(''),mode:mode||cfg.mode,own:!code,st:null,ws:null,http:false,q:[],log:[],key:'',at:0,tries:0,dl:0,err:'',end:false,out:0,cd:0,won:0,bk:''};
   tok++;phase='idle';aim=drag=null;G.hold=null;$('end').hidden=$('fr').hidden=true;hud();say('');k.iv=setInterval(()=>kpulse(k),250);kjoin(k);$('kcd').hidden=false;kUI();popIn($('kcd').firstElementChild,360,0,-30)}
 function kjoin(k){clearTimeout(k.rt);k.err='';if(k.http)return kask(k,0);let w;try{w=k.ws=new WebSocket(API.replace(/^http/,'ws')+'/party?c='+k.code)}catch{return kdrop(k)}k.at=Date.now();setTimeout(()=>{if(K===k&&k.ws===w&&w.readyState===0){w.onclose=null;w.close();k.tries=1;kdrop(k)}},5000);
   w.onopen=()=>{if(k.ws===w){k.at=Date.now();ktx(k,kcard(k))}};w.onmessage=e=>{if(K!==k||k.ws!==w)return;k.at=Date.now();k.tries=0;if(e.data==='pong')return;let m;try{m=JSON.parse(e.data)}catch{return}kgot(k,m)};w.onclose=()=>{if(K===k&&k.ws===w)kdrop(k)}}
@@ -525,9 +528,9 @@ function kdrop(k){k.ws=null;if(k.end||K!==k)return;if(!k.st&&k.tries>=1){k.http=
 async function kask(k,ms){clearTimeout(k.rt);if(k.busy){k.now=true;return}if(ms){k.rt=setTimeout(()=>K===k&&kask(k,0),ms);return}k.busy=true;const m=k.q.splice(0);let r=null;
   try{const c=new AbortController(),z=setTimeout(()=>c.abort(),8000),q=await fetch(API+'/party?c='+k.code,{method:'POST',headers:{'content-type':'application/json'},signal:c.signal,body:JSON.stringify({...kcard(k),m})});r=q.ok?await q.json():null;clearTimeout(z)}catch{}
   k.busy=false;if(K!==k||k.end)return;if(!r){k.q.unshift(...m);if(!k.st&&k.tries++>=3){k.err='net';return kUI()}return kask(k,2000)}k.tries=0;k.at=Date.now();kgot(k,r);if(K===k&&!k.end)kask(k,k.now?50:document.hidden?4000:1000);k.now=false}
-function kleave(){const k=K;if(!k)return;k.end=true;clearInterval(k.iv);clearTimeout(k.rt);clearTimeout(k.ct);if(k.http)try{fetch(API+'/party?c='+k.code,{method:'POST',keepalive:true,headers:{'content-type':'application/json'},body:JSON.stringify({...kcard(k),open:0,m:[...k.q,{t:'bye'}]})}).catch(()=>{})}catch{}else ktx(k,{t:'bye'});const w=k.ws;K=null;if(w)setTimeout(()=>w.close(),200);$('kcd').hidden=true;guard(false);if(G){$('yard').classList.remove('party');$('tmr').style.width='0'}}
+function kleave(){const k=K;if(!k)return;k.end=true;store.set('pt',0);clearInterval(k.iv);clearTimeout(k.rt);clearTimeout(k.ct);if(k.http)try{fetch(API+'/party?c='+k.code,{method:'POST',keepalive:true,headers:{'content-type':'application/json'},body:JSON.stringify({...kcard(k),open:0,m:[...k.q,{t:'bye'}]})}).catch(()=>{})}catch{}else ktx(k,{t:'bye'});const w=k.ws;K=null;if(w)setTimeout(()=>w.close(),200);$('kcd').hidden=true;guard(false);if(G){$('yard').classList.remove('party');$('tmr').style.width='0'}}
 function kgot(k,m){if(m.t==='full'){k.end=true;k.err='full';clearInterval(k.iv);return kUI()}if(m.t==='dup'){k.ws=null;kleave();toast(t('O‘yin boshqa oynada ochildi'));return fresh()}if(m.t!=='pt')return;
-  const o=k.st;k.st=m;k.mode=m.mode;k.dl=m.ms?Date.now()+m.ms:0;const me=kme();if(o&&m.st==='wait'&&m.p.length>o.p.length&&o.st==='wait')chime(true);
+  const o=k.st;k.st=m;k.mode=m.mode;if(Date.now()-(k.sv||0)>4e3){k.sv=Date.now();store.set('pt',m.st==='end'?0:{c:k.code,m:m.mode,t:k.sv})}k.dl=m.ms?Date.now()+m.ms:0;const me=kme();if(o&&m.st==='wait'&&m.p.length>o.p.length&&o.st==='wait')chime(true);
   if(m.st==='play'&&me?.in){const key=m.n+'.'+m.rd;if(k.key!==key){k.key=key;k.log=[...m.log];return kround(k,m)}
     /* aloqa uzilib qaytganda: serverga yetmagan otishlar qayta yuboriladi, farq bo‘lsa server holati olinadi */
     if(m.log.length<k.log.length&&m.log.every((x,i)=>x===k.log[i])){if(!k.again||Date.now()-k.again>1500){k.again=Date.now();for(let i=m.log.length;i<k.log.length;i++)ktx(k,{t:'shot',n:m.n,rd:m.rd,i,s:k.log[i]})}}
