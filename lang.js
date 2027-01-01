@@ -59,7 +59,7 @@ const TR={
 'Keyingi davra {n} soniyadan keyin.':['Следующий раунд через {n} с.','Next round in {n} s.'],
 '{n}-davra tugadi':['Раунд {n} окончен','Round {n} is over'],'O‘yin tugadi':['Игра окончена','Game over'],
 'Birinchi o‘rin teng!':['Ничья за первое место!','Tied for first!'],'Siz yutdingiz!':['Вы победили!','You won!'],'{n}-o‘rin':['{n}-е место','Place: {n}'],
-'{n} kishidan eng ko‘p ochko sizda.':['Игроков: {n}. Больше всех очков у вас.','Out of {n} players, you scored the most.'],'{x} yutdi.':['Победитель: {x}.','Winner: {x}.'],
+'{n} kishidan eng ko‘p ochko sizda.':['Игроков: {n}. Больше всех очков у вас.','Out of {n} players, you scored the most.'],'{x} bilan ochkongiz teng.':['Столько же очков: {x}.','Same score as {x}.'],'{x} yutdi.':['Победитель: {x}.','Winner: {x}.'],
 'chiqdi':['вышел','left'],'Qolganlar chiqib ketdi.':['Остальные вышли.','Everyone else left.'],'Vaqt tugadi':['Время вышло','Time’s up'],'otyapti':['бросает','shooting'],
 'Guruhga yuborish':['Отправить в группу','Send to a group'],'Kim soqqa o‘ynaydi? Hamma bir vaqtda otadi: {u}':['Кто играет в Soqqa? Все бросают одновременно: {u}','Who’s up for Soqqa? Everyone shoots at once: {u}'],
 'Botni guruhga qo‘shish':['Добавить бота в группу','Add the bot to a group'],'Hozir boshlash':['Начать сейчас','Start now'],'Natijani yuborish':['Отправить результат','Share the result'],'Raqibning soqqasi':['Шарик соперника','Opponent’s marble'],'Raqibning maydoni':['Поле соперника','Opponent’s field'],'Raqibning izi':['След соперника','Opponent’s trail'],'Raqibning effekti':['Эффект соперника','Opponent’s effect'],'Yangi raqib':['Новый соперник','New opponent'],
