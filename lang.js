@@ -96,6 +96,7 @@ const TR={
 '{x} ertagacha sizda!':['{x}: ваше до завтра!','{x} is yours until tomorrow!'],
 'Yana {n} soat sizda':['Ещё {n} ч у вас','Yours for {n} more h'],
 'Hozir video yo‘q. Birozdan keyin urinib ko‘ring.':['Сейчас нет видео. Попробуйте чуть позже.','No video right now. Try again in a bit.'],
+'Video uchun o‘yinni yopib, qayta oching.':['Чтобы посмотреть видео, закройте и снова откройте игру.','To watch a video, close the game and open it again.'],
 'Video oxirigacha ko‘rilmadi.':['Видео не досмотрено до конца.','The video wasn’t watched to the end.'],
 '«{x}» bir kuni tugadi. Yoqqan bo‘lsa, do‘konda bor.':['День с «{x}» закончился. Если понравилось, загляните в магазин.','Your day with “{x}” is over. If you liked it, it’s in the shop.'],
 'Sovg‘a':['Подарок','Gift'],
