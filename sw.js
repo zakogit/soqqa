@@ -1,5 +1,5 @@
 /* Internetsiz ishlash. Fayllar o‘zgarsa, V ni ham o‘zgartiring. */
-const V='soqqa-c9e61c73',F=['./','index.html','config.js','engine.js','goods.js','art.js','lang.js','app.js','manifest.webmanifest','icon-192.png'];
+const V='soqqa-3b5c272a',F=['./','index.html','config.js','engine.js','goods.js','art.js','lang.js','app.js','manifest.webmanifest','icon-192.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(F)));self.skipWaiting()});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET')return;
