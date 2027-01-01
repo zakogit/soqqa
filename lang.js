@@ -45,7 +45,7 @@ const TR={
 'Do‘st kutilmoqda…':['Ждём друга…','Waiting for your friend…'],
 'Do‘st bilan o‘ynash':['Играть с другом','Play with a friend'],
 'Do‘st bilan':['С другом','Friend'],'Onlayn':['Онлайн','Online'],'Onlayn raqib':['Онлайн-соперник','Online opponent'],'Onlayn o‘ynash':['Играть онлайн','Play online'],'bot':['бот','bot'],
-'Raqib':['Соперник','Opponent'],'Raqibning soqqasi: «{y}». Ko‘rish':['Шарик соперника: «{y}». Посмотреть','Opponent’s marble: “{y}”. View'],'Yangi raqib':['Новый соперник','New opponent'],
+'Raqib':['Соперник','Opponent'],'Raqibning soqqasi':['Шарик соперника','Opponent’s marble'],'Raqibning maydoni':['Поле соперника','Opponent’s field'],'Raqibning izi':['След соперника','Opponent’s trail'],'Raqibning effekti':['Эффект соперника','Opponent’s effect'],'Yangi raqib':['Новый соперник','New opponent'],
 'Raqib qidirilmoqda':['Ищем соперника','Finding an opponent'],
 'Hozir o‘ynamoqchi bo‘lgan odamni qidiryapmiz.':['Ищем человека, который тоже хочет сыграть.','Looking for someone who wants to play right now.'],
 '{x} bilan o‘ynaysiz':['Ваш соперник: {x}','You’re playing {x}'],
@@ -118,7 +118,7 @@ const TR={
 'Tanlandi':['Выбрано','Selected'],
 '{x}: bitta o‘yin bepul sinov':['{x}: одна игра бесплатно','{x}: one game for free'],
 '«{x}» yoqdimi?':['Понравилось: «{x}»?','Did you like “{x}”?'],
-'{x} «{y}» bilan o‘ynadi. Ko‘rish':['{x} играет с «{y}». Посмотреть','{x} played with “{y}”. Take a look'],
+
 'Bu sovg‘ani boshqa odam ochib bo‘lgan':['Этот подарок уже открыл другой человек','Someone else has already opened this gift'],
 'Sovg‘a topilmadi yoki qaytarib olingan':['Подарок не найден или его забрали назад','Gift not found, or it was taken back'],
 'Bu siz tayyorlagan sovg‘a. Uni do‘stingizga yuboring.':['Это ваш подарок. Отправьте его другу.','This is the gift you made. Send it to your friend.'],
