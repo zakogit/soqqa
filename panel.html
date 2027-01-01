@@ -63,7 +63,7 @@ function shares(c,o,nm){const L=Object.entries(o).filter(x=>x[1]>0).sort((a,b)=>
 function table(H,R){const s=el('div','scr'),t=el('table'),h=el('tr');H.forEach(x=>h.append(el('th','',x)));t.append(h);for(const r of R){const e=el('tr');for(const x of r){const d=el('td');if(Array.isArray(x))d.append(x[0],el('em','',x[1]));else d.textContent=x;e.append(d)}t.append(e)}s.append(t);return s}
 const seg=(b,L,on,f)=>b.replaceChildren(...L.map(([k,n])=>{const x=el('button','',n);x.setAttribute('aria-pressed',k===on);x.onclick=()=>f(k);return x}));
 /* raqamlardan kelib chiqadigan maslahat: faqat yetarlicha ma’lumot yig‘ilganda */
-function hints(){const o=[],r=S.room,q=S.ret.d1,s=S.shop,h=Object.entries(S.hour).sort((a,b)=>b[1]-a[1])[0],hs=Object.values(S.hour).reduce((a,b)=>a+b,0);
+function hints(){const o=[];if(S.total.ppl>=1000&&!(window.SOQQA_ADS||{}).video)o.push(`O‘yinchilar ${nf(S.total.ppl)} taga yetdi. Endi reklamani yoqsa bo‘ladi.`);const r=S.room,q=S.ret.d1,s=S.shop,h=Object.entries(S.hour).sort((a,b)=>b[1]-a[1])[0],hs=Object.values(S.hour).reduce((a,b)=>a+b,0);
   if(hs>=30)o.push(`Eng ko‘p soat ${h[0]}:00–${(+h[0]+1)%24}:00 da o‘ynashyapti. Postni shundan sal oldin qo‘ying.`);
   if(q[1]>=30)o.push(pc(...q)<20?`Yangi kelganlarning ${pc(...q)} foizi ertasi kuni qaytgan. Bu past: birinchi o‘yin qanday o‘tayotganini ko‘rish kerak.`:`Yangi kelganlarning ${pc(...q)} foizi ertasi kuni qaytgan.`);
   if(r.open>=20&&r.start/r.open<.6)o.push(`Do‘st chaqirilgan har 10 xonadan ${Math.round((1-Math.min(1,r.start/r.open))*10)} tasida do‘sti kirmagan. Taklif matnini o‘zgartirib ko‘rsa bo‘ladi.`);

@@ -25,9 +25,9 @@ Bot tokenini hech kimga bermang, bu papkaga ham yozmang. U faqat Cloudflare’da
 2. Raqamini `config.js` dagi `SOQQA_METRIKA` ga yozing.
 3. Ikkita maqsad qo‘shing (turi: JavaScript hodisa): `play` partiya tugaganda, `share` havola yuborilganda ishlaydi.
 
-## 4. Reklama (AdsGram), yoqilgan
+## 4. Reklama (AdsGram), hozircha o‘chiq
 
-O‘chirish uchun `config.js` dagi `SOQQA_ADS` ichidagi raqamlarni o‘chiring. AdMob Telegram ichida ishlamaydi, shuning uchun AdsGram tanlangan.
+O‘yinchilar 1 000 taga yetganda yoqiladi: `config.js` dagi `SOQQA_ADS` ga `{ video: '69500', ekran: 'int-69501' }` yoziladi, `bot/shop.js` da `ADS = true` qilinadi. AdMob Telegram ichida ishlamaydi, shuning uchun AdsGram tanlangan.
 
 1. partner.adsgram.ai da ro‘yxatdan o‘ting va ilovani qo‘shing: havolasi `https://t.me/soqqagamesbot/play`, sayti `https://zakogit.github.io/soqqa/`.
 2. Yordam xizmatiga (support@adsgram.ai yoki @adsgram_supportbot) yozib, Gambling va Adult reklamalarini o‘chirtiring: o‘yinni bolalar ham o‘ynaydi.
