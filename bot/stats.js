@@ -53,7 +53,7 @@ export class Stats {
     return {
       now, today: D, days: N, since: this.one("SELECT MIN(day) FROM act WHERE k = 'open'") || D, cur: sum(a, D), prev: sum(p, a - 1), day,
       live: { on: this.one('SELECT COUNT(*) FROM usr WHERE last > ?', now - 3e5), ...sum(D, D) }, total: { ppl: this.one('SELECT COUNT(*) FROM usr'), stars: this.one('SELECT SUM(stars) FROM sale WHERE back = 0') },
-      ret: { d1: ret(1), d7: ret(7) }, room: { open: cnt('m.open', a, D), start: cnt('m.start', a, D), end: cnt('m.end', a, D), tech: cnt('m.tech', a, D) }, online: { find: cnt('o.find', a, D), start: cnt('o.start', a, D), end: cnt('o.end', a, D), tech: cnt('o.tech', a, D), bot: cnt('o.bot', a, D) },
+      ret: { d1: ret(1), d7: ret(7) }, room: { open: cnt('m.open', a, D), start: cnt('m.start', a, D), end: cnt('m.end', a, D), tech: cnt('m.tech', a, D) }, party: { open: cnt('g.open', a, D), start: cnt('g.start', a, D), end: cnt('g.end', a, D), ppl: cnt('g.ppl', a, D) }, online: { find: cnt('o.find', a, D), start: cnt('o.start', a, D), end: cnt('o.end', a, D), tech: cnt('o.tech', a, D), bot: cnt('o.bot', a, D) },
       shop: { shop: ppl('shop', a, D), see: ppl('see', a, D), try: ppl('try', a, D), buy: ppl('buy', a, D), paid: ppl('paid', a, D) }, items: Object.entries(it).map(([id, x]) => ({ id, name: G.itemOf(id)?.n[0] || id, see: 0, try: 0, sold: 0, stars: 0, ...x })),
       ads: { video: cnt('video', a, D), ekran: cnt('ad', a, D) }, play: by('play'), hour: by('h'), lang: Object.fromEntries(all("SELECT lang v, COUNT(*) n FROM usr WHERE u IN (SELECT u FROM act WHERE k = 'open' AND day >= ?) GROUP BY lang", a).map(r => [r.v, r.n])), src: Object.fromEntries(all('SELECT src v, COUNT(*) n FROM usr WHERE first >= ? GROUP BY src', a).map(r => [r.v, r.n])),
       last: all('SELECT at, id, stars, gift, back, name FROM sale ORDER BY at DESC LIMIT 15').map(r => ({ ...r, item: G.itemOf(r.id)?.n[0] || r.id })), refunds: this.one('SELECT COUNT(*) FROM sale WHERE back = 1 AND day BETWEEN ? AND ?', a, D),
@@ -72,7 +72,7 @@ export async function events(req, env) {
   const text = await req.text(); if (text.length > 9000) return false; let q; try { q = JSON.parse(text); } catch { return false; }
   if (!q || !Array.isArray(q.e)) return false; const e = q.e.slice(0, 60).filter(x => Array.isArray(x) && NAMES.has(x[0])).map(([k, v]) => [k, /^[a-z0-9.-]{1,24}$/.test(v) ? v : '']); if (!e.length) return false;
   const u = q.d ? await user(env, String(q.d)) : null, id = u ? 't' + u.id : /^[a-z0-9]{10,24}$/.test(q.k) ? 'k' + q.k : ''; if (!id) return false;
-  await cell(env, { op: 'add', u: await mask(env, id), l: ['uz', 'ru', 'en'].includes(q.l) ? q.l : 'uz', src: u ? (/^(dost|sovga|chaqiriq|dokon)$/.test(q.s) ? q.s : 'bot') : 'sayt', e, now: q.now }); return true;
+  await cell(env, { op: 'add', u: await mask(env, id), l: ['uz', 'ru', 'en'].includes(q.l) ? q.l : 'uz', src: u ? (/^(dost|sovga|chaqiriq|dokon|guruh)$/.test(q.s) ? q.s : 'bot') : 'sayt', e, now: q.now }); return true;
 }
 /* Egasi: yordam guruhini ochgan odam (SUPPORT). Telegramning o‘zidan so‘raladi va bir kun eslab qolinadi.
    Xohlasangiz, Cloudflare’da OWNER o‘zgaruvchisiga Telegram raqamini yozsa ham bo‘ladi */

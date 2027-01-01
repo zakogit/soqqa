@@ -7,6 +7,7 @@
    POST /claim   o‘yindan: sovg‘ani oladi
    GET  /terms   do‘kon shartlari
    WS   /room    do‘st bilan jonli o‘yin (room.js)
+   WS   /party   guruh o‘yini, 2–8 kishi (party.js)
    POST /match   onlayn raqib qidirish (lobby.js)
    POST /ev      o‘yindan: hisob uchun hodisalar
    POST /stats   egasining dashboardi (panel.html, botda /panel) */
@@ -17,23 +18,25 @@ export { user };
 export { Stats } from './stats.js';
 import { match } from './lobby.js';
 export { Lobby } from './lobby.js';
+import { bindParty, callText, joinKb, partyResult } from './party.js';
+export { Party } from './party.js';
 export { Purse } from './shop.js';
 export { Room } from './room.js';
 const T = {
   uz: { start: 'Bolalikdagi soqqa, endi telefonda.\n\nTorting, qo‘yib yuboring, urib chiqaring. Do‘stingizni chaqiring: ikkalangiz kirishingiz bilan o‘yin boshlanadi.',
-    play: 'O‘ynash', ask: 'Do‘stni chaqirish', wait: 'Soqqa o‘ynaymizmi? Kir, seni kutyapman!', both: 'Soqqa o‘ynaymizmi? Ikkalamiz «O‘ynash»ni bosishimiz bilan o‘yin boshlanadi.',
+    play: 'O‘ynash', ask: 'Do‘stni chaqirish', many: 'Guruhda o‘ynash', wait: 'Soqqa o‘ynaymizmi? Kir, seni kutyapman!', both: 'Soqqa o‘ynaymizmi? Ikkalamiz «O‘ynash»ni bosishimiz bilan o‘yin boshlanadi.',
     solo: n => `5 otishda ${n} ochko oldim. Shu maydonda yutib ko‘r!`, ad: 'Bolalikdagi soqqa endi telefonda. Bir o‘ynab ko‘r!', d: 'Doira', c: 'Chuqurcha', o: 'Oshiq' },
   ru: { start: 'Soqqa — шарики из детства, теперь в телефоне.\n\nПотяните, отпустите, выбейте. Позовите друга: игра начнётся, как только вы оба зайдёте.',
-    play: 'Играть', ask: 'Позвать друга', wait: 'Сыграем в Soqqa? Заходи, жду тебя!', both: 'Сыграем в Soqqa? Игра начнётся, как только мы оба нажмём «Играть».',
+    play: 'Играть', ask: 'Позвать друга', many: 'Играть в группе', wait: 'Сыграем в Soqqa? Заходи, жду тебя!', both: 'Сыграем в Soqqa? Игра начнётся, как только мы оба нажмём «Играть».',
     solo: n => `Мой счёт за 5 бросков: ${n}. Обыграй меня на той же площадке!`, ad: 'Шарики из детства теперь в телефоне. Попробуй!', d: 'Круг', c: 'Лунки', o: 'Альчики' },
   en: { start: 'Soqqa: the childhood marbles game, now on your phone.\n\nPull, let go, knock them out. Invite a friend: the game starts as soon as you are both in.',
-    play: 'Play', ask: 'Invite a friend', wait: 'Fancy a game of Soqqa? Come in, I’m waiting!', both: 'Fancy a game of Soqqa? It starts as soon as we both tap Play.',
+    play: 'Play', ask: 'Invite a friend', many: 'Play in a group', wait: 'Fancy a game of Soqqa? Come in, I’m waiting!', both: 'Fancy a game of Soqqa? It starts as soon as we both tap Play.',
     solo: n => `My score in 5 shots: ${n}. Beat me on the same field!`, ad: 'The marbles we grew up with, now on your phone. Give it a go!', d: 'Ring', c: 'Holes', o: 'Bones' },
 };
 const lang = l => (T[l] ? l : 'uz');
 
-/* s = sovg‘a, r = do‘st bilan xona (harfi o‘yin turi), g = 5 otish chaqirig‘i */
-const KEY = /^(s-([0-9a-f]{12})|r([dco])-[a-z0-9]{6}|g\d-([dco])[hmbt]-[0-9a-z]{1,6}-[a-z0-9]{1,10}-[0-9a-z]{7,35}(?:_s[0-9a-z]{1,2})?)$/;
+/* s = sovg‘a, r = do‘st bilan xona, p = guruh xonasi (harfi o‘yin turi), g = 5 otish chaqirig‘i */
+const PKEY = /^p([dco])-([a-z0-9]{6})$/, KEY = /^(s-([0-9a-f]{12})|[rp]([dco])-[a-z0-9]{6}|g\d-([dco])[hmbt]-[0-9a-z]{1,6}-[a-z0-9]{1,10}-[0-9a-z]{7,35}(?:_s[0-9a-z]{1,2})?)$/;
 
 const gif = (env, mode, l) => ({ mpeg4_url: `${env.SITE}ad/${mode}-${l}.mp4`, /* iPhone bu yerda video kutadi, rasm bo‘lsa bo‘sh ko‘rinadi */ thumbnail_url: `${env.SITE}ad/t-${mode}-${l}.mp4`, thumbnail_mime_type: 'video/mp4', mpeg4_width: 720, mpeg4_height: 720, mpeg4_duration: 6 });
 /* o‘zbekchadan boshqa tilda yuborilsa, o‘yin ham o‘sha tilda ochiladi (qabul qilgan odam tilni o‘zi tanlamagan bo‘lsa) */
@@ -52,7 +55,13 @@ async function invite(req, env) {
   const n = Number.isInteger(q.n) && q.n >= 0 && q.n < 100 ? q.n : 0, t = T[l];
   const f = m?.[2] ? await giftFor(env, m[2], u.id) : null; if (m?.[2] && !f) return { error: 'gift' };
   if (f) { const r = await tg(env, 'savePreparedInlineMessage', { user_id: u.id, result: giftPost(env, l, m[2], f), allow_user_chats: true, allow_group_chats: true }); return r.ok ? { id: r.result.id } : { error: 'telegram' }; }
-  const cap = !m ? t.ad : m[4] ? t.solo(n) : t.wait;
+  const pk = PKEY.exec(key);
+  if (pk && q.r && env.PARTY) { /* guruh o‘yinining natijasi: matnini telefon emas, xona yozadi */
+    const x = await partyResult(env, pk[2], l); if (!x.text) return { error: 'result' };
+    const r = await tg(env, 'savePreparedInlineMessage', { user_id: u.id, result: { type: 'article', id: crypto.randomUUID(), title: 'Soqqa', input_message_content: { message_text: x.text }, reply_markup: joinKb(env, l, pk[1], pk[2], true) }, allow_user_chats: true, allow_group_chats: true });
+    return r.ok ? { id: r.result.id } : { error: 'telegram' };
+  }
+  const cap = !m ? t.ad : m[4] ? t.solo(n) : pk ? callText(l) : t.wait;
   const r = await tg(env, 'savePreparedInlineMessage', { user_id: u.id, result: post(env, l, m ? m[3] || m[4] : 'd', key, cap, crypto.randomUUID(), 'Soqqa'), allow_user_chats: true, allow_group_chats: true, allow_channel_chats: true });
   return r.ok ? { id: r.result.id } : { error: 'telegram' };
 }
@@ -64,8 +73,8 @@ async function update(u, env) {
     const c = /^sovga ([0-9a-f]{12})$/.exec((u.inline_query.query || '').trim())?.[1];
     if (c) { const g = await giftFor(env, c, u.inline_query.from.id); return tg(env, 'answerInlineQuery', { inline_query_id: u.inline_query.id, cache_time: 0, is_personal: true, results: g ? [giftPost(env, lang(g.l), c, g)] : [] }); }
     /* har chaqiruvga yangi xona: xabardagi tugmani ikkalasi bossa, o‘yin boshlanadi. Hamma til ketma-ket: avval o‘zbekcha. "ru" yoki "en" deb yozilsa, faqat o‘sha til */
-    const q = (u.inline_query.query || '').trim().toLowerCase().slice(0, 2), ls = T[q] ? [q] : Object.keys(T), code = newCode();
-    return tg(env, 'answerInlineQuery', { inline_query_id: u.inline_query.id, cache_time: 0, is_personal: true, results: ls.flatMap(l => ['d', 'c', 'o'].map(m => post(env, l, m, `r${m}-${code}`, T[l].both, `${m}-${l}`, T[l][m]))) });
+    const q = (u.inline_query.query || '').trim().toLowerCase().slice(0, 2), ls = T[q] ? [q] : Object.keys(T), code = newCode(), many = /group/.test(u.inline_query.chat_type || ''); /* guruhda yozilsa, ikki kishilik emas, guruh o‘yini */
+    return tg(env, 'answerInlineQuery', { inline_query_id: u.inline_query.id, cache_time: 0, is_personal: true, results: ls.flatMap(l => ['d', 'c', 'o'].map(m => post(env, l, m, `${many ? 'p' : 'r'}${m}-${code}`, many ? callText(l) : T[l].both, `${m}-${l}`, T[l][m]))) });
   }
   if (u.callback_query) {
     const c = u.callback_query, l = /^til:(\w\w)$/.exec(c.data || '')?.[1], rf = /^(rf|rg|rn):(\d{1,3})$/.exec(c.data || '');
@@ -75,7 +84,11 @@ async function update(u, env) {
     if (T[l] && c.message) await tg(env, 'editMessageMedia', { chat_id: c.message.chat.id, message_id: c.message.message_id, media: { type: 'animation', media: gif(env, 'd', l).mpeg4_url, width: 720, height: 720, duration: 6, caption: T[l].start }, reply_markup: menu(env, l, `${env.SITE}?til=${l}`) });
     return;
   }
-  const m = u.message; if (!m || m.chat.type !== 'private') return;
+  /* bot guruhga qo‘shildi: o‘yin posti darrov chiqadi */
+  const a = u.my_chat_member; if (a) return /group/.test(a.chat.type) && /^(member|administrator)$/.test(a.new_chat_member?.status) && /^(left|kicked)$/.test(a.old_chat_member?.status) ? groupGame(a.chat.id, a.from, '', env) : undefined;
+  const m = u.message; if (!m) return;
+  if (/group/.test(m.chat.type)) { const c = /^\/soqqa(?:@(\w+))?(?:\s+(\S+))?/i.exec(m.text || ''); return c && (!c[1] || c[1].toLowerCase() === env.APP.split('/')[3].toLowerCase()) ? groupGame(m.chat.id, m.from, c[2], env) : undefined; }
+  if (m.chat.type !== 'private') return;
   const cmd = /^\/(start|play|til|paysupport|support|terms|panel)\b/.exec(m.text || '')?.[1]; if (!cmd) return;
   if (cmd === 'panel') return panelMsg(m, env);
   if (cmd === 'paysupport' && env.PURSE) return refunds(m.chat.id, m.from.id, env);
@@ -87,10 +100,16 @@ async function update(u, env) {
   const r = await tg(env, 'sendAnimation', { ...msg, reply_markup: menu(env, l, open, arg) });
   if (!r.ok) await tg(env, 'sendAnimation', { ...msg, reply_markup: { inline_keyboard: menu(env, l, open, arg).inline_keyboard.filter(x => !('switch_inline_query' in x[0])) } });
 }
+/* guruhda /soqqa: tugmali post chiqadi va xona shu guruhga bog‘lanadi, natija ham shu yerga keladi */
+async function groupGame(chat, from, kind, env) {
+  if (!env.PARTY) return; const l = env.PURSE && from ? lang((await purse(env, from.id).catch(() => ({}))).lang) : 'uz', k = (kind || '').toLowerCase(), mode = /^(chuq|лун|hol)/.test(k) ? 'c' : /^(osh|альч|bon)/.test(k) ? 'o' : 'd', code = newCode();
+  const r = await tg(env, 'sendAnimation', { chat_id: chat, animation: gif(env, mode, l).mpeg4_url, width: 720, height: 720, duration: 6, caption: callText(l), reply_markup: joinKb(env, l, mode, code) });
+  if (r.ok && r.result?.message_id) await bindParty(env, code, { chat, mid: r.result.message_id, l, mode });
+}
 const LN = { uz: 'O‘zbek', ru: 'Русский', en: 'English' }; /* qisqa: telefonda uchtasi bir qatorga sig‘sin */
 const menu = (env, l, url, key) => ({ inline_keyboard: [
   [url ? { text: '▶️ ' + T[l].play, web_app: { url } } : { text: '▶️ ' + T[l].play, url: link(env, l, key) }],
-  [{ text: T[l].ask, switch_inline_query: l === 'uz' ? '' : l }],
+  [{ text: T[l].ask, switch_inline_query: l === 'uz' ? '' : l }, { text: T[l].many, url: `https://t.me/${env.APP.split('/')[3]}?startgroup=guruh` }],
   Object.keys(LN).map(x => ({ text: (x === l ? '✓ ' : '') + LN[x], callback_data: 'til:' + x })),
 ] });
 /* /panel: faqat egasiga. Boshqalar oddiy odamdek hech narsa ko‘rmaydi */
@@ -109,9 +128,10 @@ async function setup(origin, env) {
     return ['Token hali yetib kelmadi', 'U Settings sahifasidagi eng yuqori Variables and Secrets bo‘limida turishi kerak. Pastdagi Build bo‘limiga yozilsa, bot uni ko‘rmaydi. Qo‘shgandan keyin Deploy bosilsin va shu sahifa yangilansin.'];
   }
   const me = await tg(env, 'getMe'); if (!me.ok) return ['Token noto‘g‘ri', 'BotFather bergan tokenni qayta nusxalab, BOT_TOKEN qiymatini almashtiring.'];
-  const w = await tg(env, 'setWebhook', { url: origin + '/tg', secret_token: await hookKey(env), allowed_updates: ['message', 'inline_query', 'callback_query', 'pre_checkout_query'] });
+  const w = await tg(env, 'setWebhook', { url: origin + '/tg', secret_token: await hookKey(env), allowed_updates: ['message', 'inline_query', 'callback_query', 'pre_checkout_query', 'my_chat_member'] });
   if (!w.ok) return ['Botni ulab bo‘lmadi', String(w.description || '')];
   await tg(env, 'setMyCommands', { commands: CMDS });
+  await tg(env, 'setMyCommands', { commands: [{ command: 'soqqa', description: 'Guruhda soqqa o‘ynash' }], scope: { type: 'all_group_chats' } });
   await tg(env, 'setChatMenuButton', { menu_button: { type: 'web_app', text: 'O‘ynash', web_app: { url: env.SITE } } });
   const n = me.result.username, own = env.APP.split('/')[3];
   if (n !== own) return ['Bu boshqa bot', `Token @${n} botiniki, o‘yin esa @${own} ga ulangan.`];
@@ -137,12 +157,13 @@ export default {
       if (url.pathname === '/ev') { await events(req, env).catch(e => console.log('stats', String(e))); return new Response(null, { status: 204, headers: h }); }
       const r = await panel(req, env).catch(e => (console.log(String(e)), { error: 'server' })); return Response.json(r, { status: r.error ? 403 : 200, headers: h });
     }
-    if (url.pathname === '/room') {
+    if (url.pathname === '/room' || url.pathname === '/party') {
       const c = url.searchParams.get('c') || '', from = req.headers.get('origin');
       if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
       const http = req.method === 'POST' && +req.headers.get('content-length') < 8000;
-      if (!env.ROOM || !/^[a-z0-9]{6}$/.test(c) || !(http || req.headers.get('upgrade') === 'websocket') || ![new URL(env.SITE).origin, url.origin].includes(from)) return new Response(null, { status: 404 });
-      const r = await env.ROOM.get(env.ROOM.idFromName('r' + c)).fetch(req); return http ? new Response(r.body, { headers: { ...cors, 'access-control-allow-origin': from, 'content-type': 'application/json' } }) : r;
+      const many = url.pathname === '/party', NS = many ? env.PARTY : env.ROOM;
+      if (!NS || !/^[a-z0-9]{6}$/.test(c) || !(http || req.headers.get('upgrade') === 'websocket') || ![new URL(env.SITE).origin, url.origin].includes(from)) return new Response(null, { status: 404 });
+      const r = await NS.get(NS.idFromName((many ? 'p' : 'r') + c)).fetch(req); return http ? new Response(r.body, { headers: { ...cors, 'access-control-allow-origin': from, 'content-type': 'application/json' } }) : r;
     }
     if (url.pathname === '/tg' && req.method === 'POST') {
       if (!env.BOT_TOKEN || !same(req.headers.get('x-telegram-bot-api-secret-token') || '', await hookKey(env))) return new Response(null, { status: 403 });

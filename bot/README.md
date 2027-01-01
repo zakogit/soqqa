@@ -38,3 +38,16 @@ Hisob `stats.js` da yuritiladi. O‘yinchining ismi va Telegram raqami o‘rniga
 “Onlayn” tugmasi bosilganda o‘yin `POST /match` ga murojaat qiladi. Navbatda boshqa odam bo‘lsa, ikkalasiga bitta xona kaliti beriladi va o‘yin `room.js` da boshlanadi. 5 soniyada hech kim topilmasa, ismli bot bilan boshlanadi. Bot ismi yonida “bot” belgisi turadi. Odam bot bilan o‘ynab turganda ham navbatda qoladi, kimdir kirsa, unga taklif chiqadi.
 
 Onlayn o‘yinga to‘g‘ridan to‘g‘ri havola: `https://t.me/soqqagamesbot/play?startapp=onlayn`
+
+## Guruh o‘yini (`party.js`)
+
+2 kishidan 8 kishigacha, hamma bir vaqtda otadi. Har davrada hammaga bir xil maydon beriladi, 3 davradan keyin o‘rinlar chiqadi. Ochkoni server hisoblaydi: har otish `engine.js` da qayta o‘ynaladi.
+
+Telegram guruhida ikki yo‘l bor:
+
+- Bot guruhga qo‘shiladi. O‘yin posti darrov chiqadi, keyin istalgan odam `/soqqa` deb yozsa, yangi post chiqadi (`/soqqa chuqurcha`, `/soqqa oshiq` ham bo‘ladi). Postda kim kirgani ko‘rinib turadi, oxirida natija guruhga keladi.
+- Bot qo‘shilmagan guruhda `@soqqagamesbot` deb yozib, chiqqan kartalardan biri tanlanadi.
+
+Bot guruhdagi boshqa xabarlarni o‘qimaydi. Yangi guruh o‘yiniga to‘g‘ridan to‘g‘ri havola: `https://t.me/soqqagamesbot/play?startapp=guruh`
+
+Vaqtlar `party.js` boshida: davra 45 soniya, ikkinchi odam kirgandan keyin kutish 30 soniya, davralar orasi 8 soniya.
