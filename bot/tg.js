@@ -19,6 +19,11 @@ export async function tg(env, method, body) {
   if (!j.ok) console.log(method, j.description);
   return j;
 }
+/* GIF (yoki rasm) yuboradi. Guruhda media taqiqlangan yoki fayl ochilmagan bo‘lsa, yozuvi baribir yetib boradi */
+export async function media(env, kind, chat, url, caption, more = {}) {
+  const r = await tg(env, kind === 'photo' ? 'sendPhoto' : 'sendAnimation', { chat_id: chat, ...(kind === 'photo' ? { photo: url } : { animation: url, width: 720, height: 720 }), caption, ...more });
+  return r.ok ? r : { ...(await tg(env, 'sendMessage', { chat_id: chat, text: caption, ...more })), plain: true };
+}
 /* Telegram yuborgan ma’lumot haqiqiyligini tekshiradi, foydalanuvchini qaytaradi */
 export async function user(env, initData, now = Date.now()) {
   const p = new URLSearchParams(initData), hash = p.get('hash') || ''; p.delete('hash');

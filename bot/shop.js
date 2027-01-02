@@ -2,12 +2,12 @@
    Purse nomi bilan ikki xil xotira yuritiladi: "u<id>" har odamning xaridlari, "g<kod>" har bir sovg‘a. */
 import G from '../goods.js';
 import { sold, undone } from './stats.js';
-import { hex, hmac, tg, user } from './tg.js';
+import { hex, hmac, media, tg, user } from './tg.js';
 
 /* reklama yoqilganda (config.js, SOQQA_ADS) buni ham true qiling: shartlarda reklama bandi chiqadi */
 const ADS = false;
 
-const HOURS = 2; /* shuncha soat ichida o‘zi qaytara oladi. Har bir narsa faqat bir marta qaytariladi */
+export const HOURS = 2; /* shuncha soat ichida o‘zi qaytara oladi. Har bir narsa faqat bir marta qaytariladi */
 const GIFT = 21 * 864e5; /* ochilmagan sovg‘ani shuncha vaqtgacha qaytarsa bo‘ladi */
 const LG = ['uz', 'ru', 'en'], nm = (id, l) => G.itemOf(id)?.n[LG.indexOf(l)] || id;
 export const S = {
@@ -92,6 +92,7 @@ export async function precheck(q, env) {
   else if (!m.gift) { const own = owned(await purse(env, q.from.id)); if (m.items.some(x => own.includes(x))) no = S[l].mine; }
   return tg(env, 'answerPreCheckoutQuery', no ? { pre_checkout_query_id: q.id, ok: false, error_message: no } : { pre_checkout_query_id: q.id, ok: true });
 }
+const pic = (env, id) => `${env.SITE}ad/s-${id}.jpg`;
 const codeOf = async (env, charge) => hex(await hmac(env.BOT_TOKEN, 'gift:' + charge)).slice(0, 12);
 export async function paid(m, env) {
   const p = m.successful_payment, k = read(p.invoice_payload); if (!k || p.currency !== 'XTR') { console.log('noma’lum to‘lov', p.telegram_payment_charge_id); return; }
@@ -101,11 +102,11 @@ export async function paid(m, env) {
     const code = await codeOf(env, charge);
     await gift(env, code, { op: 'gift', gift: { id: k.id, items: k.items, from: m.from.id, name: String(m.from.first_name || '').slice(0, 20), stars: p.total_amount, at: now, l } });
     await purse(env, m.from.id, { op: 'add', buy: { id: k.id, items: k.items, stars: p.total_amount, charge, at: now, till: now + GIFT, gift: code } });
-    if (!again) await tg(env, 'sendMessage', { chat_id: m.chat.id, text: S[l].sent(name), reply_markup: { inline_keyboard: [[{ text: S[l].send, switch_inline_query: 'sovga ' + code }]] } });
+    if (!again) await media(env, 'photo', m.chat.id, pic(env, k.id), S[l].sent(name), { reply_markup: { inline_keyboard: [[{ text: S[l].send, switch_inline_query: 'sovga ' + code }]] } });
     return;
   }
   await purse(env, m.from.id, { op: 'add', buy: { id: k.id, items: k.items, stars: p.total_amount, charge, at: now, till: now + HOURS * 36e5 } });
-  const was = returned(had); if (!again) await tg(env, 'sendMessage', { chat_id: m.chat.id, text: S[l][k.items.some(x => was.includes(x)) ? 'again' : 'thanks'](name), reply_markup: { inline_keyboard: [[{ text: '▶️ ' + { uz: 'O‘ynash', ru: 'Играть', en: 'Play' }[l], web_app: { url: env.SITE } }]] } });
+  const was = returned(had); if (!again) await media(env, 'photo', m.chat.id, pic(env, k.id), S[l][k.items.some(x => was.includes(x)) ? 'again' : 'thanks'](name), { reply_markup: { inline_keyboard: [[{ text: '▶️ ' + { uz: 'O‘ynash', ru: 'Играть', en: 'Play' }[l], web_app: { url: env.SITE } }]] } });
 }
 /* Telegramning o‘zi qaytargan to‘lov */
 export async function pulled(uid, charge, env) { await undone(env, charge); const p = await purse(env, uid, { op: 'back', charge, at: Date.now() }), x = p.buys.find(x => x.charge === charge); if (x?.gift) await gift(env, x.gift, { op: 'void' }); }
@@ -117,7 +118,7 @@ async function claim(env, u, code, l) {
   const own = owned(await purse(env, u.id)); if (!g.by && g.items.every(x => own.includes(x))) return { error: 'own', id: g.id };
   const c = await gift(env, code, { op: 'claim', uid: u.id }); if (!c.ok) return { error: 'taken' };
   await purse(env, u.id, { op: 'add', buy: { id: g.id, items: g.items, stars: 0, charge: 'gift-' + code, at: Date.now(), till: 0 } });
-  if (!g.by) await tg(env, 'sendMessage', { chat_id: g.from, text: S[lang(g.l)].got(String(u.first_name || '').slice(0, 20), nm(g.id, lang(g.l))) }).catch(() => {});
+  if (!g.by) await media(env, 'photo', g.from, pic(env, g.id), S[lang(g.l)].got(String(u.first_name || '').slice(0, 20), nm(g.id, lang(g.l)))).catch(() => {});
   return { id: g.id, items: g.items, from: g.name };
 }
 export const giftFor = async (env, code, uid) => { const g = env.PURSE && /^[0-9a-f]{12}$/.test(code) ? (await gift(env, code, { op: 'look' })).gift : null; return g && !g.void && !g.by && g.from === uid ? g : null; };

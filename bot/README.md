@@ -39,6 +39,14 @@ Hisob `stats.js` da yuritiladi. O‘yinchining ismi va Telegram raqami o‘rniga
 
 Onlayn o‘yinga to‘g‘ridan to‘g‘ri havola: `https://t.me/soqqagamesbot/play?startapp=onlayn`
 
+## Yozuvlar va GIFlar (`matn.js`, `ad/`)
+
+Botning doimiy yozuvlari `matn.js` da, uch tilda. Kirish oynasi (“Bu bot nima qila oladi?”), profil yozuvi va buyruqlar ro‘yxati `/bot` sahifasi ochilganda Telegramga yoziladi, shuning uchun ularni BotFather’da emas, shu faylda o‘zgartiring. Telefoni ruscha yoki inglizcha odamga o‘zbekchasi bilan birga o‘sha tildagisi ham chiqadi, tilni botda tanlagan odamga faqat o‘sha til.
+
+`ad/` dagi kliplar: `d c o` do‘stni chaqirish, `g` guruh o‘yini, `qd qc qo` qoidalar, `k` do‘kon, `w` guruh natijasi, `b` kirish oynasi (640×360), `s-…jpg` do‘kon narsalari. `t-` bilan boshlangani kichik nusxa.
+
+Kirish oynasidagi GIFni faqat BotFather qo‘ya oladi: botga `/rasm` deb yozilsa, GIF qadamlari bilan keladi.
+
 ## Guruh o‘yini (`party.js`)
 
 2 kishidan 8 kishigacha, hamma bir vaqtda otadi. Har davrada hammaga bir xil maydon beriladi, 3 davradan keyin o‘rinlar chiqadi. Ochkoni server hisoblaydi: har otish `engine.js` da qayta o‘ynaladi.

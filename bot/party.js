@@ -7,20 +7,20 @@
    Xona Telegram guruhidan ochilgan bo‘lsa (/soqqa), bot postda kim kirganini yozib boradi va oxirida natijani guruhga chiqaradi. */
 import E from '../engine.js';
 import { count } from './stats.js';
-import { find, tg, user } from './tg.js';
+import { find, media, tg, user } from './tg.js';
 
 const MAX = 8, SHOTS = 4, ROUNDS = 3, MAPS = ['h', 'm', 'b'], DAY = 864e5;
 const LEN = 45e3, COUNT = 4e3, BREAK = 8e3, LOBBY = 30e3, AGAIN = 15e3, OFF = 8e3; /* davra, 3-2-1, oraliq, ikkinchi odam kirgandan keyingi kutish, qayta o‘yin, aloqa uzilsa kutish */
 const SAY = {
-  uz: { call: 'Kim soqqa o‘ynaydi? Hamma bir vaqtda otadi, 2 kishidan 8 kishigacha.', in: 'Kirganlar', join: 'Kirish', on: 'O‘yin ketyapti', done: 'O‘yin tugadi', res: 'Soqqa natijasi', pts: n => `${n} ochko`, again: 'Yana o‘ynash', p: n => `O‘yinchi ${n}` },
-  ru: { call: 'Кто играет в Soqqa? Все бросают одновременно, от 2 до 8 человек.', in: 'Уже зашли', join: 'Войти', on: 'Игра идёт', done: 'Игра окончена', res: 'Результат Soqqa', pts: n => `очки: ${n}`, again: 'Играть ещё', p: n => `Игрок ${n}` },
-  en: { call: 'Who’s up for Soqqa? Everyone shoots at once, 2 to 8 players.', in: 'Joined', join: 'Join', on: 'Game on', done: 'Game over', res: 'Soqqa results', pts: n => `${n} pts`, again: 'Play again', p: n => `Player ${n}` },
+  uz: { hint: 'Yangi o‘yin: /soqqa', call: 'Kim soqqa o‘ynaydi? Hamma bir vaqtda otadi, 2 kishidan 8 kishigacha.', in: 'Kirganlar', join: 'Kirish', on: 'O‘yin ketyapti', done: 'O‘yin tugadi', res: 'Soqqa natijasi', pts: n => `${n} ochko`, again: 'Yana o‘ynash', p: n => `O‘yinchi ${n}` },
+  ru: { hint: 'Новая игра: /soqqa', call: 'Кто играет в Soqqa? Все бросают одновременно, от 2 до 8 человек.', in: 'Уже зашли', join: 'Войти', on: 'Игра идёт', done: 'Игра окончена', res: 'Результат Soqqa', pts: n => `очки: ${n}`, again: 'Играть ещё', p: n => `Игрок ${n}` },
+  en: { hint: 'New game: /soqqa', call: 'Who’s up for Soqqa? Everyone shoots at once, 2 to 8 players.', in: 'Joined', join: 'Join', on: 'Game on', done: 'Game over', res: 'Soqqa results', pts: n => `${n} pts`, again: 'Play again', p: n => `Player ${n}` },
 };
 /* ism guruhdagi postga ham chiqadi, shuning uchun havola va @nom bo‘lib qoladigan belgilar olinadi */
 const name = s => text(typeof s === 'string' ? s.replace(/[@/\\:.#]+/g, ' ').replace(/\s+/g, ' ') : '', 14);
 const text = (s, n) => (typeof s === 'string' ? s.replace(/[\u0000-\u001f\u200b-\u200f\u2028-\u202e]/g, '').trim().slice(0, n) : ''), sum = l => l.reduce((a, b) => a + (b || 0), 0), rnd = () => crypto.getRandomValues(new Uint32Array(1))[0];
 /* guruhdagi post uchun matn va tugma (worker.js ham ishlatadi) */
-export const callText = l => SAY[l].call;
+export const callText = (l, hint) => SAY[l].call + (hint ? '\n\n' + SAY[l].hint : '');
 export const joinKb = (env, l, mode, code, again) => ({ inline_keyboard: [[{ text: '▶️ ' + SAY[l][again ? 'again' : 'join'], url: `${env.APP}?startapp=p${mode}-${code}${l === 'uz' ? '' : '_' + l}` }]] });
 
 export class Party {
@@ -144,17 +144,17 @@ export class Party {
     if (r.st === 'wait') { const c = r.p.length; r.p = this.here(); this.sched(); if (r.p.length !== c) this.all(); } await this.save();
   }
   /* ---------- Telegram guruhi ---------- */
-  async bind(q, code) { this.r ||= this.blank(q.mode, code); this.r.chat = { id: q.chat, mid: q.mid, l: SAY[q.l] ? q.l : 'uz' }; await this.save(); return {}; }
-  caption() { const r = this.r, t = SAY[r.chat.l], l = (r.st === 'wait' ? this.here() : r.p.filter(p => p.in)).map(p => p.n).join(', '); return r.st === 'wait' ? t.call + (l ? `\n\n${t.in} (${this.here().length}/${MAX}): ${l}` : '') : `${r.st === 'end' ? t.done : t.on}: ${l}`; }
+  async bind(q, code) { this.r ||= this.blank(q.mode, code); this.r.chat = { id: q.chat, mid: q.mid, l: SAY[q.l] ? q.l : 'uz', plain: q.plain ? 1 : 0, hint: q.hint ? 1 : 0 }; await this.save(); return {}; }
+  caption() { const r = this.r, t = SAY[r.chat.l], l = (r.st === 'wait' ? this.here() : r.p.filter(p => p.in)).map(p => p.n).join(', '); return r.st === 'wait' ? t.call + (l ? `\n\n${t.in} (${this.here().length}/${MAX}): ${l}` : '') + (r.chat.hint ? '\n\n' + t.hint : '') : `${r.st === 'end' ? t.done : t.on}: ${l}` + (r.st === 'end' ? '\n\n' + t.hint : ''); }
   /* postdagi yozuv: 3 soniyada ko‘pi bilan bir marta yangilanadi */
   cap() {
     const r = this.r, now = Date.now(); if (!r.chat || !this.env.BOT_TOKEN) return; if (now - (r.capAt || 0) < 2900) { r.dirty = 1; return; }
-    const c = this.caption(); r.dirty = 0; if (c === r.capS) return; r.capS = c; r.capAt = now; this.c.waitUntil(tg(this.env, 'editMessageCaption', { chat_id: r.chat.id, message_id: r.chat.mid, caption: c, reply_markup: joinKb(this.env, r.chat.l, r.mode, r.code) }).catch(() => {}));
+    const c = this.caption(); r.dirty = 0; if (c === r.capS) return; r.capS = c; r.capAt = now; this.c.waitUntil(tg(this.env, r.chat.plain ? 'editMessageText' : 'editMessageCaption', { chat_id: r.chat.id, message_id: r.chat.mid, [r.chat.plain ? 'text' : 'caption']: c, reply_markup: joinKb(this.env, r.chat.l, r.mode, r.code) }).catch(() => {}));
   }
   result(l) { const t = SAY[SAY[l] ? l : 'uz'], M = ['🥇', '🥈', '🥉']; return `🏆 ${t.res}\n\n` + this.r.res.map(x => `${(!x.o && M[x.r - 1]) || x.r + '.'} ${x.n}: ${t.pts(x.t)}`).join('\n'); }
   async post() {
     const r = this.r; if (!r.chat || !this.env.BOT_TOKEN || r.res.length < 2) return; const l = r.chat.l;
-    await tg(this.env, 'sendMessage', { chat_id: r.chat.id, text: this.result(l), reply_parameters: { message_id: r.chat.mid, allow_sending_without_reply: true }, reply_markup: joinKb(this.env, l, r.mode, r.code, true) }).catch(() => {});
+    await media(this.env, 'gif', r.chat.id, this.env.SITE + 'ad/w.mp4', this.result(l), { reply_parameters: { message_id: r.chat.mid, allow_sending_without_reply: true }, reply_markup: joinKb(this.env, l, r.mode, r.code, true) }).catch(() => {});
   }
 }
 const call = (env, code, path, q) => env.PARTY.get(env.PARTY.idFromName('p' + code)).fetch(`https://party/${path}?c=${code}`, { method: 'POST', body: JSON.stringify(q) }).then(r => r.json());
